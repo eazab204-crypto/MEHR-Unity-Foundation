@@ -1,8 +1,12 @@
 name: MEHR foundation
 
-# Deliberately manual: a full run installs the pinned editor, builds an Android player and
-# costs roughly 40 GitHub Actions minutes on a private repository. Push-triggered runs are
-# left out on purpose so the free minute allowance is spent only when someone asks for a run.
+# The repository is public, so Actions minutes are not metered. Two consequences are handled here:
+#   1. the workflow is still workflow_dispatch only, so nothing runs on a push, a fork or a PR;
+#   2. every job carries a repository-owner guard, so a fork or a copy of this file can never run
+#      it against somebody else's account.
+# No secret is echoed, printed, passed where it would reach a log, or written to an artifact: the
+# Unity credentials are masked at the top of the Unity job and are only ever handed to the editor
+# as an environment value.
 
 on:
   workflow_dispatch:
@@ -31,6 +35,7 @@ env:
 jobs:
   blender-asset:
     name: Blender axis asset (headless)
+    if: github.repository_owner == 'eazab204-crypto'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -117,6 +122,7 @@ jobs:
 
   unity-foundation:
     name: Unity 6000.0.85f2 foundation (Android)
+    if: github.repository_owner == 'eazab204-crypto'
     needs: blender-asset
     runs-on: ubuntu-22.04
     timeout-minutes: 150
@@ -125,6 +131,12 @@ jobs:
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Mask the Unity credentials
+        run: |
+          if [ -n "${UNITY_EMAIL}" ]; then echo "::add-mask::${UNITY_EMAIL}"; fi
+          if [ -n "${UNITY_PASSWORD}" ]; then echo "::add-mask::${UNITY_PASSWORD}"; fi
+          echo "credentials present: email=$([ -n "${UNITY_EMAIL}" ] && echo yes || echo no) password=$([ -n "${UNITY_PASSWORD}" ] && echo yes || echo no)"
 
       - name: Free disk space
         run: |
@@ -174,8 +186,11 @@ jobs:
           status=$?
           set -e
           echo "activation exit code: $status"
-          grep -i -E "licen[cs]e|activation|entitlement" /tmp/unity-activate.log | tail -40 || true
-          if grep -qi "No valid Unity Editor license" /tmp/unity-activate.log; then
+          grep -i -E "licen[cs]e|activation|entitlement" /tmp/unity-activate.log | grep -v -i "command line" | tail -40 || true
+          no_license=0
+          if grep -qi "No valid Unity Editor license" /tmp/unity-activate.log; then no_license=1; fi
+          rm -f /tmp/unity-activate.log
+          if [ "$no_license" -eq 1 ]; then
             echo "::error::Unity reports no valid licence after activation"
             exit 1
           fi
