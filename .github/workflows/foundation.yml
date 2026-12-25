@@ -176,7 +176,10 @@ jobs:
 
       - name: Activate the Unity licence
         run: |
+          # The step shell is bash -e: a non-zero exit from the licensing client is data here,
+          # not a reason to stop, so errexit is switched off explicitly.
           set -uo pipefail
+          set +e
           # Unity 6 does not activate a Personal seat from editor arguments: -serial is the
           # subscription path and does not apply to Personal. The seat is taken by the licensing
           # client that ships inside the editor, exactly as GameCI's own activation step does.
@@ -195,8 +198,8 @@ jobs:
           verdict=0
           for attempt in 1 2 3 4 5; do
             log="$(mktemp)"
-            "${CLIENT}" ${FLAGS} --username "${UNITY_EMAIL}" --password "${UNITY_PASSWORD}" >"${log}" 2>&1
-            code=$?
+            code=0
+            "${CLIENT}" ${FLAGS} --username "${UNITY_EMAIL}" --password "${UNITY_PASSWORD}" >"${log}" 2>&1 || code=$?
             echo "--- attempt ${attempt}, client exit ${code}"
             grep -v -i "password" "${log}" | tail -25 || true
             if grep -q "ASSIGN_SEAT" "${log}" && ! grep -qi "No seat available" "${log}"; then
@@ -321,6 +324,7 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
+          set +e
           CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
           if [ -z "${CLIENT}" ]; then
             echo "no licensing client to return with"
