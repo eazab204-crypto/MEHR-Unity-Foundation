@@ -77,6 +77,39 @@ Status: 401
   configuration, XR configuration, Android player settings, the Unity-side axis measurement, the
   self-checks, the effective-settings snapshot and the APK build.
 
+### 3.1 Authentication budget and lockout history
+
+Unity locks an account after a run of failed sign-ins, and a licensing-client activation makes
+**two** authentication requests (assign the seat, then update the entitlement licence file). That
+budget is now part of the design, not an accident:
+
+| Time (EET) | Source | Authentication requests |
+| --- | --- | --- |
+| 18:01 | run 51809936522, editor `-username/-password` activation | 1, possibly 2 |
+| 18:16 | run 51811785660, licensing client activation | 2 |
+| 18:16 | run 51811785660, return step with editor `-returnlicense -username/-password` | 1 |
+| 18:29 | run 51813543683, licensing client activation ("Invalid Credential") | 2 |
+| 18:29 | run 51813543683, return step | 1 |
+| 18:34 | manual browser sign-in check | 1 |
+| 18:51 | run 51816108341, licensing client activation ("User is blocked") | 2 |
+| 18:51 | run 51816108341, return step | 1 |
+| 20:00 | run 51824766263, licensing client activation ("Invalid Credential") | 2 |
+| 20:02 | run 51824766263, return step | 1 |
+
+Fourteen requests are visible in the logs; Unity's own lockout notice counts fifteen, the
+difference being the second token request of the 18:01 editor session, which that run did not log
+explicitly.
+
+Two of those sources were design errors, now removed from the workflow:
+
+- the **return step** passed credentials to the editor, so every run - including runs whose
+  activation had already failed - spent another request on a seat that was never taken;
+- the activation step had a **retry loop**. It never actually iterated, because none of the
+  failures matched its transient-error pattern, but it could have multiplied the count by five.
+
+The workflow now makes **one** licensing-client call per run (2 requests) and its return step uses
+`--return-ulf`, which authenticates nothing. The editor route with `-username/-password` is gone.
+
 ## 4. Validation table
 
 | Validation | Status | Evidence |
@@ -122,10 +155,14 @@ Status: 401
 
 ## 7. What unblocks it
 
-One action, by the project owner: save a working Unity ID password in the vault entry
-"Unity ID (Esmail)". If the account signs in with Google, a Unity password has to be set first at
-id.unity.com. The account may need the temporary lockout to clear before a new password works.
-Nothing in the repository needs to change.
+One action, by the project owner: reset the Unity ID password at id.unity.com and save the new one
+in the vault entry "Unity ID (Esmail)" through the vault link sent with this report. If the account
+signs in with Google, a Unity password has to be created first, because the licensing client has no
+federated sign-in path.
+
+The account is also inside Unity's own lockout window after the failed attempts above; the reset page
+may refuse him until that clears. Nothing in the repository needs to change, and the next attempt
+costs at most two authentication requests.
 
 ## 8. Recommended next task
 
