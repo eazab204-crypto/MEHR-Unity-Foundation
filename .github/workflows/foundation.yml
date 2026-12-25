@@ -174,10 +174,40 @@ jobs:
             install --version "${UNITY_VERSION}" --changeset "${UNITY_CHANGESET}" 2>&1 | tee /tmp/hub-install-editor.log
           timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
             install-modules --version "${UNITY_VERSION}" --module android --childModules 2>&1 | tee /tmp/hub-install-android.log
-          test -d "${UNITY_PATH}/Editor" || { echo "::error::editor not installed at ${UNITY_PATH}"; exit 1; }
-          test -x "${UNITY_PATH}/Editor/Unity" || { echo "::error::Unity executable missing at ${UNITY_PATH}/Editor/Unity"; exit 1; }
-          du -sh "${UNITY_PATH}" || true
-          ls "${UNITY_PATH}/Editor/Data/PlaybackEngines"
+          # Resolve the editor the Hub actually installed rather than trusting one fixed path: a
+          # different install root is a valid success, not a failure. Report which root was used.
+          UNITY_EXE=""
+          if [ -x "${UNITY_PATH}/Editor/Unity" ]; then
+            UNITY_EXE="${UNITY_PATH}/Editor/Unity"
+          else
+            UNITY_EXE="$(find /opt/unity/editors -maxdepth 4 -type f -name Unity -path '*/Editor/Unity' 2>/dev/null | head -1)"
+          fi
+          if [ -z "${UNITY_EXE}" ]; then
+            echo "::error::no Unity executable found under /opt/unity/editors after the Hub install"
+            find /opt/unity -maxdepth 5 -name Unity 2>/dev/null || true
+            exit 1
+          fi
+          EDITOR_ROOT="$(dirname "$(dirname "${UNITY_EXE}")")"
+          echo "editor executable: ${UNITY_EXE}"
+          echo "editor root: ${EDITOR_ROOT}"
+          if [ "${EDITOR_ROOT}" != "${UNITY_PATH}" ]; then
+            echo "UNITY_PATH=${EDITOR_ROOT}" >> "${GITHUB_ENV}"
+            echo "the Hub installed the editor at ${EDITOR_ROOT} instead of ${UNITY_PATH}; later steps use that root"
+          fi
+          # Version is reported always; it only fails the job when the editor states a version and
+          # that version is not the pinned one. Silence is not evidence of a mismatch.
+          EDITOR_VERSION_LINE="$("${UNITY_EXE}" -version 2>/dev/null | head -1 || true)"
+          echo "editor version line: ${EDITOR_VERSION_LINE:-<empty>}"
+          if [ -n "${EDITOR_VERSION_LINE}" ]; then
+            case "${EDITOR_VERSION_LINE}" in
+              *"${UNITY_VERSION}"*) echo "editor version matches ${UNITY_VERSION}" ;;
+              *) echo "::error::the installed editor reports '${EDITOR_VERSION_LINE}', not ${UNITY_VERSION}"; exit 1 ;;
+            esac
+          else
+            echo "editor -version printed nothing; the version is checked from the editor API in the foundation report"
+          fi
+          du -sh "${EDITOR_ROOT}" || true
+          ls "${EDITOR_ROOT}/Editor/Data/PlaybackEngines"
 
       - name: Activate the Unity licence
         run: |
