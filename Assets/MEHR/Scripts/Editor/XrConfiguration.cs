@@ -268,12 +268,42 @@ namespace MEHR.Foundation.Editor
                 loaderCount = loaders == null ? 0 : loaders.Count;
             }
 
+            // The manager object graph can come back empty after a player build even though the
+            // loader is stored in the settings asset, so the asset's own sub-assets are counted too.
+            int loaderSubAssets = CountLoaderSubAssets();
+            if (loaderCount == 0 && loaderSubAssets > 0)
+            {
+                loaderCount = loaderSubAssets;
+            }
+
             StringBuilder log = new StringBuilder();
-            log.Append("XR Management settings present; ").Append(loaderCount).Append(" loader(s) assigned for Android; ");
+            log.Append("XR Management settings present; ").Append(loaderCount).Append(" loader(s) assigned for Android (")
+                .Append(loaderSubAssets).Append(" in the settings asset); ");
 
             StepResult openXr = ConfigureOpenXr();
             log.Append(openXr.detail);
             return new StepResult("OpenXR settings after build", openXr.status, log.ToString());
+        }
+
+        private static int CountLoaderSubAssets()
+        {
+            Type loaderType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRLoader");
+            if (loaderType == null || !File.Exists(SettingsAssetPath))
+            {
+                return 0;
+            }
+
+            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(SettingsAssetPath);
+            int count = 0;
+            for (int i = 0; i < assets.Length; i++)
+            {
+                if (assets[i] != null && loaderType.IsInstanceOfType(assets[i]))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static object LoadOpenXrSettings(Type settingsType)
@@ -389,6 +419,84 @@ namespace MEHR.Foundation.Editor
             }
         }
 
+        /// <summary>
+        /// The OpenXR package's feature list, asked for through its own editor API first
+        /// (FeatureHelpers.GetFeaturesForBuildTarget). The field-name fallback exists because the
+        /// serialised field behind that list has been renamed between package versions, and a
+        /// renamed field is not the same thing as a missing feature.
+        /// </summary>
+        private static List<object> GetOpenXrFeatures(object settings, Type settingsType, StringBuilder log)
+        {
+            List<object> found = new List<object>();
+
+            Type featureHelpers = ReflectionUtil.FindType("UnityEditor.XR.OpenXR.Features.FeatureHelpers");
+            if (featureHelpers != null)
+            {
+                MethodInfo getFeatures = featureHelpers.GetMethod("GetFeaturesForBuildTarget",
+                    BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(BuildTargetGroup) }, null);
+                if (getFeatures != null)
+                {
+                    try
+                    {
+                        IEnumerable fromPackage = getFeatures.Invoke(null, new object[] { BuildTargetGroup.Android }) as IEnumerable;
+                        if (fromPackage != null)
+                        {
+                            foreach (object feature in fromPackage)
+                            {
+                                if (feature != null)
+                                {
+                                    found.Add(feature);
+                                }
+                            }
+                        }
+
+                        log.Append("features from FeatureHelpers.GetFeaturesForBuildTarget: ").Append(found.Count).Append("; ");
+                    }
+                    catch (Exception exception)
+                    {
+                        log.Append("FeatureHelpers.GetFeaturesForBuildTarget threw ").Append(exception.GetType().Name)
+                            .Append(": ").Append(exception.Message).Append("; ");
+                    }
+                }
+            }
+
+            if (found.Count > 0 || settings == null)
+            {
+                return found;
+            }
+
+            FieldInfo[] fields = settingsType.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            for (int i = 0; i < fields.Length; i++)
+            {
+                if (fields[i].Name.IndexOf("feature", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    continue;
+                }
+
+                IEnumerable values = fields[i].GetValue(settings) as IEnumerable;
+                if (values == null)
+                {
+                    continue;
+                }
+
+                foreach (object feature in values)
+                {
+                    if (feature != null)
+                    {
+                        found.Add(feature);
+                    }
+                }
+
+                if (found.Count > 0)
+                {
+                    log.Append("features from OpenXRSettings.").Append(fields[i].Name).Append(": ").Append(found.Count).Append("; ");
+                    break;
+                }
+            }
+
+            return found;
+        }
+
         private static StepResult ConfigureOpenXr()
         {
             Type settingsType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRSettings");
@@ -442,16 +550,11 @@ namespace MEHR.Foundation.Editor
                 log.Append("renderMode property not found; ");
             }
 
-            FieldInfo featuresField = settingsType.GetField("features", BindingFlags.Public | BindingFlags.Instance);
-            if (featuresField == null)
+            List<object> features = GetOpenXrFeatures(settings, settingsType, log);
+            if (features.Count == 0)
             {
-                return new StepResult("OpenXR settings", Status.Fail, log.Append("features field not found on OpenXRSettings.").ToString());
-            }
-
-            IEnumerable features = featuresField.GetValue(settings) as IEnumerable;
-            if (features == null)
-            {
-                return new StepResult("OpenXR settings", Status.Fail, log.Append("features collection is empty or null.").ToString());
+                return new StepResult("OpenXR settings", Status.Fail,
+                    log.Append("the OpenXR package reported no features for Android.").ToString());
             }
 
             int enabledCount = 0;
