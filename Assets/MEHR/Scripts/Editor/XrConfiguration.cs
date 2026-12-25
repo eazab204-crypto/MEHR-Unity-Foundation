@@ -269,41 +269,70 @@ namespace MEHR.Foundation.Editor
             }
 
             // The manager object graph can come back empty after a player build even though the
-            // loader is stored in the settings asset, so the asset's own sub-assets are counted too.
-            int loaderSubAssets = CountLoaderSubAssets();
-            if (loaderCount == 0 && loaderSubAssets > 0)
+            // loader is assigned in the saved asset. The asset's serialised fields are the ground
+            // truth: m_SettingsPerBuildTarget -> settings -> m_Manager -> m_Loaders.
+            int loadersInAsset = CountLoadersInSettingsAsset(settingsAsset);
+            if (loadersInAsset >= 0)
             {
-                loaderCount = loaderSubAssets;
+                loaderCount = loadersInAsset;
             }
 
             StringBuilder log = new StringBuilder();
-            log.Append("XR Management settings present; ").Append(loaderCount).Append(" loader(s) assigned for Android (")
-                .Append(loaderSubAssets).Append(" in the settings asset); ");
+            log.Append("XR Management settings present; ").Append(loaderCount).Append(" loader(s) assigned for Android; ");
 
             StepResult openXr = ConfigureOpenXr();
             log.Append(openXr.detail);
             return new StepResult("OpenXR settings after build", openXr.status, log.ToString());
         }
 
-        private static int CountLoaderSubAssets()
+        /// <summary>
+        /// Loaders assigned for Android, read from the serialised settings asset itself:
+        /// m_SettingsPerBuildTarget -> settings -> m_Manager -> m_Loaders. Returns -1 when the
+        /// fields are not present, so the caller can fall back to the object graph.
+        /// </summary>
+        private static int CountLoadersInSettingsAsset(UnityEngine.Object settingsAsset)
         {
-            Type loaderType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRLoader");
-            if (loaderType == null || !File.Exists(SettingsAssetPath))
+            try
             {
-                return 0;
-            }
-
-            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(SettingsAssetPath);
-            int count = 0;
-            for (int i = 0; i < assets.Length; i++)
-            {
-                if (assets[i] != null && loaderType.IsInstanceOfType(assets[i]))
+                SerializedObject serialized = new SerializedObject(settingsAsset);
+                SerializedProperty perTarget = serialized.FindProperty("m_SettingsPerBuildTarget");
+                if (perTarget == null || !perTarget.isArray)
                 {
-                    count++;
+                    return -1;
                 }
-            }
 
-            return count;
+                UnityEngine.Object general = null;
+                for (int i = 0; i < perTarget.arraySize; i++)
+                {
+                    SerializedProperty entry = perTarget.GetArrayElementAtIndex(i);
+                    SerializedProperty target = entry.FindPropertyRelative("buildTarget");
+                    SerializedProperty settings = entry.FindPropertyRelative("settings");
+                    if (target != null && settings != null && target.intValue == (int)BuildTargetGroup.Android)
+                    {
+                        general = settings.objectReferenceValue;
+                        break;
+                    }
+                }
+
+                if (general == null)
+                {
+                    return 0;
+                }
+
+                SerializedProperty manager = new SerializedObject(general).FindProperty("m_Manager");
+                UnityEngine.Object managerObject = manager == null ? null : manager.objectReferenceValue;
+                if (managerObject == null)
+                {
+                    return 0;
+                }
+
+                SerializedProperty loaders = new SerializedObject(managerObject).FindProperty("m_Loaders");
+                return loaders == null || !loaders.isArray ? -1 : loaders.arraySize;
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
         }
 
         private static object LoadOpenXrSettings(Type settingsType)

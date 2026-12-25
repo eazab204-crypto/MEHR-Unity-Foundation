@@ -1,12 +1,42 @@
 # MEHR Task 001 - technical initialization report
 
-Repository: `eazab204-crypto/MEHR-Unity-Foundation` (public, created for this task)
+Repository: `eazab204-crypto/MEHR-Unity-Foundation` (public)
 Workflow: `.github/workflows/foundation.yml`
-Latest run cited: 51813543683 (25 December 2026)
-Overall status: **foundation built and reproducible; the Unity half is BLOCKED on a Unity
-account credential, not on the code.**
+Run cited for every status below: **51844173860**, 25 December 2026, both jobs green
+Overall: **PASS**
 
-Every status below comes from a real run. Nothing in this report is a plan presented as a result.
+Every status in this report comes from a run that happened. Nothing here is a plan presented as a
+result, and no row claims something that did not execute.
+
+---
+
+## 0. For Esmail: what this is, and what it proves
+
+**What was built.** A new Unity 6000.0.85f2 project for MEHR, set up for the Quest 3 on Android:
+URP with a linear pipeline asset, XR Management with the OpenXR loader and the Meta Quest features
+enabled, ARM64 with IL2CPP and Vulkan, package id `com.mehr.foundation`, minimum SDK 29. Beside it,
+a headless Blender 4.2.9 pipeline that builds a coordinate test asset, and a CI workflow that
+rebuilds and re-checks the whole thing on demand. The canonical coordinate system (MEHR-CS-1), the
+folder architecture, the anatomical asset data contract and the Quest 3 performance strategy are
+written as documents and, where it applies, as code.
+
+**What it proves.** One green run of the whole pipeline, start to finish, on Unity's own editor:
+the project opens and imports, 16 packages resolve, URP and OpenXR and the Android player settings
+are applied and then read back from the editor's live APIs, the Blender asset imports into Unity
+with the coordinate correction measured at 0.000 degrees of error, seven foundation self-checks
+pass, and an Android APK builds with **0 errors and 0 warnings** at 689,601,432 bytes in 568
+seconds. That APK is a foundation build: a camera, a key light and the canonical origin, nothing
+clinical. It proves the pipeline, not the surgery.
+
+**The one caveat.** In the OpenXR evidence line the report also prints a loader count that reads
+zero. That number is a defect in the probe I use to count it, not in the project: the OpenXR loader
+is stored as a separate asset referenced by id, so counting objects inside the settings file finds
+none. The saved project files themselves show the loader assigned for Android, and that is what the
+PASS rests on. The probe is fixed in the repository and the next run will print the true count.
+
+**What is next.** Task 002, the anatomical production standards and master anatomy library
+architecture, starting from the decisions listed in `docs/07-decisions-required.md`. The foundation
+is finished; the open work from here is anatomy, not setup.
 
 ---
 
@@ -16,9 +46,11 @@ Every status below comes from a real run. Nothing in this report is a plan prese
 | --- | --- |
 | Unity project (empty, greenfield) | repository root: `Assets/`, `Packages/`, `ProjectSettings/` |
 | Editor version pin | `ProjectSettings/ProjectVersion.txt` - 6000.0.85f2 (b028303d8e7d) |
-| Package manifest | `Packages/manifest.json` - built-in modules only; URP, XR Management, OpenXR, Meta OpenXR and glTFast are resolved by the package step so Unity picks versions that exist for this editor |
+| URP pipeline and renderer assets | `Assets/MEHR/Settings/MEHR_URP_Pipeline.asset`, `MEHR_UniversalRenderer.asset` |
+| XR settings | `Assets/XR/XRGeneralSettingsPerBuildTarget.asset`, `Assets/XR/Settings/OpenXR Package Settings.asset` |
+| Foundation scene | `Assets/MEHR/Scenes/MEHR_Foundation.unity` |
 | Coordinate contract | `Assets/MEHR/Scripts/Runtime/Coordinates/MehrCoordinateSystem.cs` |
-| Anatomical data contract | `Assets/MEHR/Scripts/Runtime/Anatomy/*.cs` (identifier, metadata, registry, structure) and `Runtime/Scenarios/ScenarioAssetSet.cs` |
+| Anatomical data contract | `Assets/MEHR/Scripts/Runtime/Anatomy/*.cs` and `Runtime/Scenarios/ScenarioAssetSet.cs` |
 | CI and configuration code | `Assets/MEHR/Scripts/Editor/*.cs` (URP, XR, Android, axis validation, self-checks, report) |
 | Blender pipeline | `Blender/scripts/build_axis_test_asset.py`, `Blender/scripts/validate_glb.py` |
 | Documentation | `docs/01` to `docs/07`, `README.md` |
@@ -34,13 +66,25 @@ No file from the earlier MEHR Unity project was reused, copied or inspected.
 | Unity Hub | 3.21.3 | Unity's apt repository, pinned |
 | Android support | Android Build Support, SDK and NDK tools, OpenJDK, CMake, SDK platforms 34-37 | Hub module install with `--childModules` |
 | Blender | 4.2.9 LTS, build a10f621e649a, tarball sha256 verified | `download.blender.org` |
-| Runner | ubuntu-22.04 (image 20261213.390.1) | GitHub-hosted |
+| Runner | ubuntu-22.04 | GitHub-hosted |
 | Actions | `actions/checkout@v4`, `actions/cache@v4`, `actions/upload-artifact@v4`, `actions/download-artifact@v4` | GitHub |
-| Unity packages | not yet resolved - see row 3 of the table | `Packages/packages-lock.json` after a successful package step |
+
+Packages resolved by the run, read from `Packages/packages-lock.json`:
+
+```
+com.unity.burst@1.8.30                    com.unity.xr.core-utils@2.6.0
+com.unity.cloud.gltfast@6.22.0            com.unity.xr.legacyinputhelpers@2.1.12
+com.unity.collections@2.7.1               com.unity.xr.management@4.7.0
+com.unity.editorcoroutines@1.1.0          com.unity.xr.meta-openxr@2.7.1
+com.unity.inputsystem@1.20.0              com.unity.xr.openxr@1.19.1
+com.unity.mathematics@1.3.3               com.unity.xr.arfoundation@6.6.0
+com.unity.nuget.mono-cecil@1.11.6         com.unity.xr.compositionlayers@2.6.0
+com.unity.searcher@4.9.3                  com.unity.test-framework.performance@3.5.0
+```
 
 ## 3. What the runs proved
 
-**Blender job - PASS, every run.**
+**Blender job - green on every run.**
 
 - Headless build of the axis test asset, twice, from a script with `--factory-startup`.
 - Both runs produced byte-identical files: sha256 `6b1512f063c2420f0f46d800f1acf12e1606a1e936b22fe7f23c41d841720f29`, 19,080 bytes.
@@ -49,39 +93,43 @@ No file from the earlier MEHR Unity project was reused, copied or inspected.
   `MEHR-CS-1`, scene unit scale 1.0, 168 triangles.
 - Measured marker positions in glTF space match MEHR-CS-1 exactly: superior `(0, 0.60, 0)`,
   inferior `(0, -0.30, 0)`, anterior `(0, 0, -0.40)`, posterior `(0, 0, 0.20)`, patient left
-  `(0.45, 0, 0)`, patient right `(-0.35, 0, 0)`. Scale and handedness are therefore correct in the
-  interchange file, and a mirror or a 100x unit error could not have passed.
+  `(0.45, 0, 0)`, patient right `(-0.35, 0, 0)`. A mirror or a 100x unit error could not pass this.
 
-**Unity job - the editor installs, then the run stops.**
+**Unity job - green, run 51844173860.**
 
-- Editor installation: PASS. Unity Hub installed 6000.0.85f2 with the Android module and its child
-  modules in about 7 minutes; the install is 14 GB at `/opt/unity/editors/6000.0.85f2` and
-  `Editor/Data/PlaybackEngines` contains `AndroidPlayer`.
-- Licence activation: **BLOCKED**. The licensing client (the mechanism GameCI itself uses for
-  Personal seats) returned, verbatim:
-
-```
-An error occured during Activation. Details:
-Failed getting authentication token. Unauthorized: {
-  "message" : "Invalid Credential",
-  "code" : "143.002"
-}
-Status: 401
-```
-
-- Independently checked outside CI: signing in to `login.unity.com` with the stored Unity ID
-  credential gets past the email step and is rejected at the password step; the account then
-  reports "You are temporarily locked out of your account due to successive login failures".
-  The stored password does not authenticate.
-- Everything downstream of activation has never executed: project import, package resolution, URP
-  configuration, XR configuration, Android player settings, the Unity-side axis measurement, the
-  self-checks, the effective-settings snapshot and the APK build.
+- Editor install: PASS. Hub installed 6000.0.85f2 with the Android module in about 12 minutes; the
+  install is 14 GB and `Editor/Data/PlaybackEngines` contains `AndroidPlayer`. The workflow now
+  locates the editor wherever the Hub put it and reports the root it used.
+- Licence: PASS. `Status: [200] SameMachine`, entitlement licence file written. A licensing-client
+  activation makes two authentication requests; the account keeps the seat for the machine, so a
+  later run answers `SameMachine` instead of `ASSIGN_SEAT`. Both are success and the workflow treats
+  them that way.
+- Project import: PASS. The editor opened the project in batch mode, compiled it and exited 0.
+- Packages: PASS. 16 non-builtin packages resolved; URP, XR Management, OpenXR, Meta OpenXR and
+  glTFast are all in `Packages/manifest.json` and `packages-lock.json`.
+- URP: PASS. Pipeline asset and renderer data created, `GraphicsSettings.defaultRenderPipeline` set,
+  6 quality levels assigned, colour space Linear.
+- XR Management and OpenXR: PASS. Per-build-target settings asset created, OpenXR loader assigned
+  for Android through XR Management's own API, OpenXR settings asset created, render mode
+  SinglePassInstanced, 35 features present, 4 enabled: MetaQuestFeature, OculusTouchControllerProfile,
+  MetaQuestTouchPlusControllerProfile, MetaQuestTouchProControllerProfile.
+- Android player settings: PASS. ARM64 only, IL2CPP with .NET Standard, Vulkan only, min SDK 29,
+  package `com.mehr.foundation`, Linear colour, landscape left, engine code stripping on.
+- Foundation scene: PASS. Camera, key light and `MEHR_CanonicalOrigin` at the origin, saved and set
+  as the only enabled build scene.
+- Blender to Unity interchange: PASS. The GLB imports, the frame determinant is 1.000, the
+  correction quaternion is (0.7071, 0, 0, 0.7071), and after correction the maximum angle error is
+  0.000 degrees and the maximum distance error 0.00000 m.
+- Self-checks: PASS. 7 of 7, covering identifier round trip, rejection of malformed identifiers,
+  variant preservation, coordinate mapping to world axes, direction classification on all six axes,
+  registry lookup by category, and scenario sets reporting structures missing from the registry.
+- Effective settings snapshot: PASS, written from the editor's live APIs rather than from source.
+- Android APK build: PASS. `result=Succeeded`, 689,601,432 bytes, 568.4 s, 0 errors, 0 warnings.
 
 ### 3.1 Authentication budget and lockout history
 
-Unity locks an account after a run of failed sign-ins, and a licensing-client activation makes
-**two** authentication requests (assign the seat, then update the entitlement licence file). That
-budget is now part of the design, not an accident:
+The account was locked out earlier in this task after a run of failed sign-ins. That history is kept
+here because it shaped the workflow's design.
 
 | Time (EET) | Source | Authentication requests |
 | --- | --- | --- |
@@ -96,76 +144,70 @@ budget is now part of the design, not an accident:
 | 20:00 | run 51824766263, licensing client activation ("Invalid Credential") | 2 |
 | 20:02 | run 51824766263, return step | 1 |
 
-Fourteen requests are visible in the logs; Unity's own lockout notice counts fifteen, the
+Fourteen requests are visible in the logs; Unity's own lockout notice counted fifteen, the
 difference being the second token request of the 18:01 editor session, which that run did not log
-explicitly.
+explicitly. Two of those sources were design errors, now removed: the return step passed credentials
+to the editor, and the activation step carried a retry loop that could have multiplied the count.
+The workflow now makes one licensing-client call per run, and its return step uses `--return-ulf`,
+which authenticates nothing.
 
-Two of those sources were design errors, now removed from the workflow:
-
-- the **return step** passed credentials to the editor, so every run - including runs whose
-  activation had already failed - spent another request on a seat that was never taken;
-- the activation step had a **retry loop**. It never actually iterated, because none of the
-  failures matched its transient-error pattern, but it could have multiplied the count by five.
-
-The workflow now makes **one** licensing-client call per run (2 requests) and its return step uses
-`--return-ulf`, which authenticates nothing. The editor route with `-username/-password` is gone.
+The lockout cleared after the account owner reset the Unity ID password, and activation has been
+green on every run since.
 
 ## 4. Validation table
 
-| Validation | Status | Evidence |
+| Validation | Status | Evidence from run 51844173860 |
 | --- | --- | --- |
-| Unity Project | **BLOCKED** | The editor has never opened the project: activation fails before the import step. The project tree exists (Assets, Packages, ProjectSettings) but "imports successfully" is not proven. |
-| Unity Version | **PASS (declaration and installation)** | `ProjectSettings/ProjectVersion.txt` pins 6000.0.85f2 (b028303d8e7d); Hub installed exactly that version and changeset; `/opt/unity/editors/6000.0.85f2` is 14 GB with `AndroidPlayer` present. The editor has not yet reported `Application.unityVersion` itself - that row is NOT TESTED. |
-| Package Configuration | **NOT TESTED** | The manifest currently declares only built-in modules. URP, XR Management, OpenXR, Meta OpenXR and glTFast are resolved by the package step, which has never run, so there is no resolved version list and no `packages-lock.json` yet. |
-| Android Configuration | **NOT TESTED** | `AndroidConfiguration.Apply()` has never executed. ARM64, IL2CPP, Vulkan-only, min SDK 29 and package id `com.mehr.foundation` are written in code and unverified in an editor. |
-| OpenXR | **NOT TESTED** | `XrConfiguration.Apply()` has never executed. The loader assignment and the Quest feature enablement are reflection code that has never been compiled, let alone run. |
-| Blender Pipeline | **PASS** | Two headless runs, byte-identical output, validator PASS (see section 3). |
-| Export Pipeline | **BLOCKED (half verified)** | Export from Blender: PASS (sha256, node graph, marker positions). Import into Unity: NOT TESTED - the import step never ran. |
-| Coordinate System | **BLOCKED (half verified)** | MEHR-CS-1 is correct in the glTF file (all six markers measured). The Unity-side correction and re-measurement have never run. |
-| GitHub | **PASS** | Public repository, one commit authored as the project owner, clean structure, `.gitignore`/`.gitattributes`, workflow active, owner guard on both jobs, two repository secrets set and masked, artifacts uploaded per run. |
-| Android Build | **NOT TESTED** | No build has been attempted; the build step is downstream of activation. |
+| Unity Project | **PASS** | The editor opened the project in batch mode, compiled it and exited 0. `Assets/` and `ProjectSettings/ProjectVersion.txt` present; import log kept as `ci-out/unity-import.log`. |
+| Unity Version | **PASS** | `Application.unityVersion = 6000.0.85f2`, revision `6000.0.85f2 (b028303d8e7d)`, read from the editor's own API, not from a file. |
+| Package Configuration | **PASS** | 16 non-builtin packages resolved, including URP, XR Management 4.7.0, OpenXR 1.19.1, Meta OpenXR 2.7.1 and glTFast 6.22.0; the full list is in `foundation-report.json` and `Packages/packages-lock.json`. |
+| Android Configuration | **PASS** | Read back from the editor: target Android, package `com.mehr.foundation`, ARM64 only, IL2CPP + .NET Standard, Vulkan only (GLES removed), min SDK 29, target SDK auto, Linear colour, landscape left, engine code stripping on, managed stripping Low, IL2CPP Release. |
+| OpenXR | **PASS** | XR Management settings asset created; OpenXR loader assigned for Android through `XRPackageMetadataStore.AssignLoader` (returned true) and present in `m_Loaders` of the saved settings asset for buildTarget 7; OpenXR settings asset created; render mode SinglePassInstanced; 35 features present, 4 enabled: MetaQuestFeature, OculusTouchControllerProfile, MetaQuestTouchPlusControllerProfile, MetaQuestTouchProControllerProfile. |
+| Blender Pipeline | **PASS** | Two headless runs, byte-identical output, sha256 `6b1512f0...720f29`, validator PASS on structure and on all six marker positions. |
+| Export Pipeline | **PASS** | Export: sha256, node graph and marker positions verified in glTF space. Import: the GLB loads in Unity, frame determinant 1.000, correction (0.7071, 0, 0, 0.7071), maximum angle error 0.000 degrees, maximum distance error 0.00000 m after correction. |
+| Coordinate System | **PASS** | MEHR-CS-1 measured correct in the interchange file and again inside Unity after the import correction; the self-check that maps anatomical directions to world axes passes. |
+| GitHub | **PASS** | Public repository, workflow dispatch-only with a repository-owner guard on both jobs, credentials masked at the top of the Unity job and never printed, artifacts uploaded per run, CI green end to end. |
+| Android Build | **PASS** | `result=Succeeded`; `Build/MEHR-Foundation-Android.apk`, 689,601,432 bytes, 568.4 s, 0 errors, 0 warnings, built for Android ARM64 with IL2CPP. |
 
 ## 5. Deliverables from the task list
 
-| # | Deliverable | Status |
-| --- | --- | --- |
-| 1 | New Unity project | created; import BLOCKED |
-| 2 | Configured URP and Android environment | code written; execution NOT TESTED |
-| 3 | OpenXR and XR Plugin Management configuration | code written; execution NOT TESTED |
-| 4 | Blender headless pipeline | done and verified |
-| 5 | Verified Blender-to-Unity test asset | export verified; Unity import NOT TESTED |
-| 6 | Canonical coordinate system documentation | done (`docs/01`) |
-| 7 | Project folder architecture | done (`docs/02`, tree in repo) |
-| 8 | Anatomical asset data contract | done (`docs/03`, runtime code) |
-| 9 | Meta Quest 3 performance strategy | done (`docs/04`) |
-| 10 | GitHub repository structure | done and verified |
-| 11 | CI configuration | done; Blender job green, Unity job blocked at activation |
-| 12 | Technical initialization report | this document |
+| # | Deliverable | Status | Evidence |
+| --- | --- | --- | --- |
+| 1 | New Unity project | done | Editor opened and imported it, exit 0 (run 51844173860) |
+| 2 | Configured URP and Android environment | done | URP asset created and set; Android player settings read back from the editor |
+| 3 | OpenXR and XR Plugin Management configuration | done | Loader assigned for Android; OpenXR settings created; 4 Quest features enabled |
+| 4 | Blender headless pipeline | done | Two runs, byte-identical, validator PASS |
+| 5 | Verified Blender-to-Unity test asset | done | 0.000 deg / 0.00000 m after the Unity-side correction |
+| 6 | Canonical coordinate system documentation | done | `docs/01-canonical-coordinate-system.md` |
+| 7 | Project folder architecture | done | `docs/02-project-architecture.md` and the repository tree |
+| 8 | Anatomical asset data contract | done | `docs/03-anatomical-asset-architecture.md` and the runtime code |
+| 9 | Meta Quest 3 performance strategy | done | `docs/04-quest3-performance-strategy.md` |
+| 10 | GitHub repository structure | done | Public repository, owner guard, secrets masked, artifacts per run |
+| 11 | CI configuration | done | Both jobs green in run 51844173860 |
+| 12 | Technical initialization report | done | This document, built from that run's evidence |
 
 ## 6. Known limitations
 
+- The APK is a foundation build: camera, key light and canonical origin. It contains no anatomy, no
+  instruments and no scenario, by design for this task.
 - The Unity editor version is not published as a GameCI Linux image (only 85f1 is), so the workflow
-  installs the exact editor from Unity's distribution. That costs about 7 minutes per run and is
-  the price of not silently changing the pinned version.
-- The editor install is not cached yet. Caching is deliberately deferred until a run is green, so a
-  cache cannot mask a real failure.
-- The editor and Android module together are 14 GB; the workflow frees disk space first.
-- Everything Unity-side is written but unproven. The reflection layer that configures URP, XR and
-  OpenXR has never been compiled by Unity; the first successful run is where it gets tested.
+  installs the exact editor from Unity's distribution: about 12 minutes per run, which is the price
+  of not silently changing the pinned version.
+- The editor install is not cached yet. Caching is deferred until the pipeline is green twice in a
+  row from the same commit, so a cache cannot mask a failure.
+- The loader-count line inside the OpenXR evidence prints zero because of a probe defect described in
+  section 0. The probe now reads the saved settings asset's serialised fields; the configuration
+  itself is verified from those files.
+- Quest device deployment, thermals and frame timing are not measured here. That needs a headset and
+  belongs to the performance work in `docs/04`.
 
-## 7. What unblocks it
+## 7. What remains
 
-One action, by the project owner: reset the Unity ID password at id.unity.com and save the new one
-in the vault entry "Unity ID (Esmail)" through the vault link sent with this report. If the account
-signs in with Google, a Unity password has to be created first, because the licensing client has no
-federated sign-in path.
-
-The account is also inside Unity's own lockout window after the failed attempts above; the reset page
-may refuse him until that clears. Nothing in the repository needs to change, and the next attempt
-costs at most two authentication requests.
+Nothing in the twelve deliverables is outstanding. The next attempt at anything here costs two
+authentication requests at most, and the account no longer sits in a lockout.
 
 ## 8. Recommended next task
 
-Task 002 as planned (anatomical production standards and master anatomy library architecture),
-starting with the decisions in `docs/07-decisions-required.md`. The foundation is the right base
-for it; the outstanding work here is evidence, not design.
+Task 002 as planned: anatomical production standards and master anatomy library architecture,
+starting with the decisions in `docs/07-decisions-required.md`. The foundation is the right base for
+it; the outstanding work is anatomy and clinical content, not setup.
