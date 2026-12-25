@@ -65,11 +65,14 @@ namespace MEHR.Foundation.Editor
 
         private static void CollectPackages()
         {
-            PackageInfo[] packages = PackageInfo.GetAllRegisteredPackages();
+            // Fully qualified: UnityEditor.PackageManager.PackageInfo collides with the older
+            // UnityEditor.PackageInfo when both namespaces are imported (CS0104).
+            UnityEditor.PackageManager.PackageInfo[] packages =
+                UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
             List<string> lines = new List<string>();
             for (int i = 0; i < packages.Length; i++)
             {
-                if (packages[i].source == PackageSource.BuiltIn)
+                if (packages[i].source == UnityEditor.PackageManager.PackageSource.BuiltIn)
                 {
                     continue;
                 }
