@@ -2,7 +2,9 @@
 
 Repository: `eazab204-crypto/MEHR-Unity-Foundation` (public)
 Workflow: `.github/workflows/foundation.yml`
-Run cited for every status below: **51844173860**, 25 December 2026, both jobs green
+Run cited for every status below: **51860433745**, 26 December 2026, head `9cbc6b3`, both jobs
+green. The same validation passed on the earlier commits `f466425` (run 51851912918) and `2ca2226`
+(run 51844173860).
 Overall: **PASS**
 
 Every status in this report comes from a run that happened. Nothing here is a plan presented as a
@@ -24,8 +26,8 @@ written as documents and, where it applies, as code.
 the project opens and imports, 16 packages resolve, URP and OpenXR and the Android player settings
 are applied and then read back from the editor's live APIs, the Blender asset imports into Unity
 with the coordinate correction measured at 0.000 degrees of error, seven foundation self-checks
-pass, and an Android APK builds with **0 errors and 0 warnings** in 568 seconds, producing a
-35,379,835-byte APK file. That APK is a foundation build: a camera, a key light and the canonical origin, nothing
+pass, and an Android APK builds with **0 errors and 0 warnings**, producing a 35,379,831-byte APK
+file. That APK is a foundation build: a camera, a key light and the canonical origin, nothing
 clinical. It proves the pipeline, not the surgery.
 
 **The one caveat.** In the OpenXR evidence line the report also prints a loader count that reads
@@ -95,7 +97,7 @@ com.unity.searcher@4.9.3                  com.unity.test-framework.performance@3
   inferior `(0, -0.30, 0)`, anterior `(0, 0, -0.40)`, posterior `(0, 0, 0.20)`, patient left
   `(0.45, 0, 0)`, patient right `(-0.35, 0, 0)`. A mirror or a 100x unit error could not pass this.
 
-**Unity job - green, run 51844173860.**
+**Unity job - green, run 51860433745.**
 
 - Editor install: PASS. Hub installed 6000.0.85f2 with the Android module in about 12 minutes; the
   install is 14 GB and `Editor/Data/PlaybackEngines` contains `AndroidPlayer`. The workflow now
@@ -124,9 +126,9 @@ com.unity.searcher@4.9.3                  com.unity.test-framework.performance@3
   variant preservation, coordinate mapping to world axes, direction classification on all six axes,
   registry lookup by category, and scenario sets reporting structures missing from the registry.
 - Effective settings snapshot: PASS, written from the editor's live APIs rather than from source.
-- Android APK build: PASS. `result=Succeeded`, 568.4 s, 0 errors, 0 warnings. The APK file on
-  disk is 35,379,835 bytes; Unity's BuildReport reported a total build size of 689,601,432 bytes.
-  Section 3.2 says what each number is.
+- Android APK build: PASS. `result=Succeeded`, 367.6 s, 0 errors, 0 warnings. The APK file on
+  disk is 35,379,831 bytes; Unity's BuildReport total is 689,509,207 bytes. Section 3.2 says what
+  each number is.
 
 ### 3.1 Authentication budget and lockout history
 
@@ -162,12 +164,18 @@ Two different measurements were quoted for the same build, and they are not the 
 
 | Measurement | Value | What it is | Where it comes from |
 | --- | --- | --- | --- |
-| APK file size | 35,379,835 bytes (33.7 MiB) | the actual `.apk` file written to disk | `ls -la Build/MEHR-Foundation-Android.apk` in the run log |
-| Unity build size | 689,601,432 bytes (657.7 MiB) | `BuildSummary.totalSize`, Unity's own total for the build. It is not the APK file size: Unity counts the build's output before the APK compression, and the exact composition is measured in the note below | the build step's `foundation-report.json` and the report's step detail |
+| APK file size | 35,379,831 bytes (33.7 MiB) | the actual `.apk` file written to disk, the artifact a headset installs | `ls -l Build/MEHR-Foundation-Android.apk`, and the same file inside the run's evidence artifact |
+| Unity build total | 689,509,207 bytes (657.6 MiB) | `BuildSummary.totalSize`: the sum of the sizes of the 662 files Unity's own `BuildReport` lists for the build. Those files include the build's intermediate and staged outputs, so the total is far larger than the one file that ships | the build step now prints it as `unityBuildTotalSize`, with `unityListedFiles=662 totalling 689,509,207 bytes` |
 
-An earlier version of this report quoted only the Unity figure and called it the APK size. That was
-wrong: 689,601,432 bytes is Unity's build total, and the APK a headset would install is 35,379,835
-bytes. Both numbers are real; they measure different things.
+The two are not the same quantity, and they do not move together: across three green runs of the
+same code the APK file measured 35,379,835, 35,379,807 and 35,379,831 bytes, while Unity's total
+measured 689,601,432, 689,509,183 and 689,509,207 bytes. The APK's own uncompressed contents measure
+106,021,409 bytes across 447 entries, which is neither figure, so the Unity total is not an
+uncompressed APK either. It is build accounting over everything the build produced.
+
+An earlier version of this report quoted the Unity figure and called it the APK size. That was
+wrong: the APK a headset installs is 35,379,831 bytes on the latest run, and 689,509,207 bytes is
+Unity's total for everything the build wrote.
 
 ## 4. Validation table
 
@@ -182,7 +190,7 @@ bytes. Both numbers are real; they measure different things.
 | Export Pipeline | **PASS** | Export: sha256, node graph and marker positions verified in glTF space. Import: the GLB loads in Unity, frame determinant 1.000, correction (0.7071, 0, 0, 0.7071), maximum angle error 0.000 degrees, maximum distance error 0.00000 m after correction. |
 | Coordinate System | **PASS** | MEHR-CS-1 measured correct in the interchange file and again inside Unity after the import correction; the self-check that maps anatomical directions to world axes passes. |
 | GitHub | **PASS** | Public repository, workflow dispatch-only with a repository-owner guard on both jobs, credentials masked at the top of the Unity job and never printed, artifacts uploaded per run, CI green end to end. |
-| Android Build | **PASS** | `result=Succeeded`, 568.4 s, 0 errors, 0 warnings, built for Android ARM64 with IL2CPP. The APK file is 35,379,835 bytes; Unity's BuildReport total build size was 689,601,432 bytes (see section 3.2 for both definitions). |
+| Android Build | **PASS** | `result=Succeeded`, 367.6 s, 0 errors, 0 warnings, built for Android ARM64 with IL2CPP. The APK file is 35,379,831 bytes; Unity's build total was 689,509,207 bytes over the 662 files its BuildReport lists (section 3.2 defines both). |
 
 ## 5. Deliverables from the task list
 
@@ -215,6 +223,9 @@ bytes. Both numbers are real; they measure different things.
   itself is verified from those files.
 - Quest device deployment, thermals and frame timing are not measured here. That needs a headset and
   belongs to the performance work in `docs/04`.
+- The GitHub Actions in the workflow run on Node 24 (`checkout@v5`, `cache@v5`, `upload-artifact@v6`,
+  `download-artifact@v7`). The Node 20 deprecation warning that the older majors produced no longer
+  appears in the run logs.
 
 ## 7. What remains
 
