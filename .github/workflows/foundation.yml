@@ -1,0 +1,280 @@
+name: MEHR foundation
+
+# Deliberately manual: a full run installs the pinned editor, builds an Android player and
+# costs roughly 40 GitHub Actions minutes on a private repository. Push-triggered runs are
+# left out on purpose so the free minute allowance is spent only when someone asks for a run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_android_build:
+        description: "Configure and validate only, skip the Android APK build"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mehr-foundation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  UNITY_VERSION: "6000.0.85f2"
+  UNITY_CHANGESET: "b028303d8e7d"
+  UNITY_HUB_VERSION: "3.21.3"
+  BLENDER_VERSION: "4.2.9"
+  BLENDER_SHA256: "dfbc127a7d28f9c2175b23bf9d6701b2855f31eedfb391f9a6e60adb24572846"
+  UNITY_PATH: "/opt/unity/editors/6000.0.85f2"
+  BLENDER_PATH: "/opt/blender/blender-4.2.9-linux-x64/blender"
+
+jobs:
+  blender-asset:
+    name: Blender axis asset (headless)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /opt/blender
+          sudo chown -R "$(id -u):$(id -g)" /opt/blender
+          curl -fsSL -o /tmp/blender.tar.xz \
+            "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c -
+          tar -xf /tmp/blender.tar.xz -C /opt/blender
+          "${BLENDER_PATH}" --version | head -3
+
+      - name: Build the axis test asset (run 1)
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out/run1 ci-out/run2
+          "${BLENDER_PATH}" --background --factory-startup \
+            --python Blender/scripts/build_axis_test_asset.py -- \
+            --out ci-out/run1/mehr-axis-test.glb --report ci-out/run1/blender-report.json 2>&1 | tee ci-out/run1/blender.log
+
+      - name: Build the axis test asset (run 2, determinism check)
+        run: |
+          set -euo pipefail
+          "${BLENDER_PATH}" --background --factory-startup \
+            --python Blender/scripts/build_axis_test_asset.py -- \
+            --out ci-out/run2/mehr-axis-test.glb --report ci-out/run2/blender-report.json 2>&1 | tee ci-out/run2/blender.log
+
+      - name: Determinism check
+        run: |
+          set -euo pipefail
+          a=$(sha256sum ci-out/run1/mehr-axis-test.glb | cut -d' ' -f1)
+          b=$(sha256sum ci-out/run2/mehr-axis-test.glb | cut -d' ' -f1)
+          echo "run1 $a"
+          echo "run2 $b"
+          if [ "$a" != "$b" ]; then
+            echo "::error::Blender export is not deterministic: identical input produced different GLB bytes"
+            exit 1
+          fi
+          echo "deterministic: yes"
+
+      - name: Validate GLB structure and marker positions
+        run: |
+          set -euo pipefail
+          python3 Blender/scripts/validate_glb.py \
+            --glb ci-out/run1/mehr-axis-test.glb \
+            --report ci-out/run1/glb-validation.json | tee ci-out/run1/glb-validation.log
+
+      - name: Publish the handover report
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          blender = json.loads(pathlib.Path("ci-out/run1/blender-report.json").read_text())
+          glb = json.loads(pathlib.Path("ci-out/run1/glb-validation.json").read_text())
+          handover = {
+              "status": "PASS" if glb["status"] == "PASS" else "FAIL",
+              "blender_version": blender["blender_version"],
+              "asset_sha256": blender["sha256"],
+              "asset_bytes": blender["asset_bytes"],
+              "triangle_count": blender["triangle_count"],
+              "glb_validation": glb["status"],
+              "failures": glb["failures"],
+              "deterministic_export": True,
+          }
+          pathlib.Path("ci-out/blender-report.json").write_text(json.dumps(handover, indent=2, sort_keys=True))
+          print(json.dumps(handover, indent=2, sort_keys=True))
+          PY
+          cat ci-out/blender-report.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mehr-axis-test
+          path: |
+            ci-out/run1/mehr-axis-test.glb
+            ci-out/blender-report.json
+            ci-out/run1/blender-report.json
+            ci-out/run1/glb-validation.json
+            ci-out/run1/blender.log
+          retention-days: 14
+
+  unity-foundation:
+    name: Unity 6000.0.85f2 foundation (Android)
+    needs: blender-asset
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost /usr/share/swift /opt/az /usr/local/graalvm /usr/local/share/chromium || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Install Unity Hub and the pinned editor with Android support
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zenity libgbm1 gnupg xvfb \
+            libglu1-mesa libxcursor1 libxrandr2 libxi6 libxinerama1 libnss3 libasound2 \
+            libgtk-3-0 libpulse0 libcups2 libdrm2 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrender1 libxtst6 libxkbcommon0
+          wget -qO - https://hub.unity3d.com/linux/keys/public | gpg --dearmor | sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] https://hub.unity3d.com/linux/repos/deb stable main" \
+            | sudo tee /etc/apt/sources.list.d/unityhub.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "unityhub=${UNITY_HUB_VERSION}"
+          test -x /usr/lib/unityhub/unityhub-bin
+          sudo mkdir -p /opt/unity/editors
+          sudo chown -R "$(id -u):$(id -g)" /opt/unity
+          xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --set /opt/unity/editors/
+          echo "install path: $(xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --get 2>/dev/null || true)"
+          timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
+            install --version "${UNITY_VERSION}" --changeset "${UNITY_CHANGESET}" 2>&1 | tee /tmp/hub-install-editor.log
+          timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
+            install-modules --version "${UNITY_VERSION}" --module android --childModules 2>&1 | tee /tmp/hub-install-android.log
+          test -d "${UNITY_PATH}/Editor" || { echo "::error::editor not installed at ${UNITY_PATH}"; exit 1; }
+          cat "${UNITY_PATH}/version"
+          ls "${UNITY_PATH}/Editor/Data/PlaybackEngines"
+
+      - name: Activate the Unity licence
+        run: |
+          set -euo pipefail
+          if [ -z "${UNITY_EMAIL}" ] || [ -z "${UNITY_PASSWORD}" ]; then
+            echo "::error::UNITY_EMAIL / UNITY_PASSWORD repository secrets are not set; a Unity licence cannot be activated"
+            exit 1
+          fi
+          set +e
+          timeout --kill-after=1m 600 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics -quit \
+            -username "${UNITY_EMAIL}" -password "${UNITY_PASSWORD}" -logFile /tmp/unity-activate.log
+          status=$?
+          set -e
+          echo "activation exit code: $status"
+          grep -i -E "licen[cs]e|activation|entitlement" /tmp/unity-activate.log | tail -40 || true
+          if grep -qi "No valid Unity Editor license" /tmp/unity-activate.log; then
+            echo "::error::Unity reports no valid licence after activation"
+            exit 1
+          fi
+
+      - name: Restore Library cache
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            Library-${{ env.UNITY_VERSION }}-
+
+      - name: Open and import the project
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out
+          set +e
+          timeout --kill-after=1m 1800 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics -quit \
+            -projectPath "$PWD" -buildTarget Android -logFile /tmp/unity-import.log
+          status=$?
+          set -e
+          echo "import exit code: $status"
+          tail -60 /tmp/unity-import.log || true
+          if [ $status -ne 0 ]; then
+            echo "::error::Unity could not open and import the project (exit $status)"
+            exit $status
+          fi
+          cp /tmp/unity-import.log ci-out/unity-import.log
+          ls -la Packages/ ProjectSettings/ | head -40
+
+      - name: Install and resolve packages
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --kill-after=1m 1800 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics \
+            -projectPath "$PWD" -buildTarget Android \
+            -executeMethod MEHR.Foundation.Editor.PackageInstaller.Run -logFile /tmp/unity-packages.log
+          status=$?
+          set -e
+          echo "package install exit code: $status"
+          grep -E "\[MEHR\]|OK |FAILED|PENDING" /tmp/unity-packages.log | tail -40 || true
+          cp /tmp/unity-packages.log ci-out/unity-packages.log
+          if [ -f ci-out/package-install.txt ]; then cat ci-out/package-install.txt; fi
+          grep -q "com.unity.render-pipelines.universal" Packages/manifest.json || {
+            echo "::error::the URP package did not reach Packages/manifest.json"; exit 1; }
+          grep -q "com.unity.xr.openxr" Packages/manifest.json || {
+            echo "::error::the OpenXR package did not reach Packages/manifest.json"; exit 1; }
+          echo "manifest:"; cat Packages/manifest.json
+
+      - name: Fetch the Blender axis asset
+        uses: actions/download-artifact@v4
+        with:
+          name: mehr-axis-test
+          path: ci-in
+
+      - name: Place the interchange asset in the project
+        run: |
+          set -euo pipefail
+          mkdir -p Assets/MEHR/Art/Shared/Interchange
+          cp ci-in/run1/mehr-axis-test.glb Assets/MEHR/Art/Shared/Interchange/mehr-axis-test.glb
+          ls -la Assets/MEHR/Art/Shared/Interchange ci-in
+
+      - name: Configure, validate and build
+        run: |
+          set -euo pipefail
+          set +e
+          timeout --kill-after=2m 5400 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics -quit \
+            -projectPath "$PWD" -buildTarget Android \
+            -executeMethod MEHR.Foundation.Editor.FoundationCI.Run -logFile /tmp/unity-foundation.log
+          status=$?
+          set -e
+          echo "foundation exit code: $status"
+          cp /tmp/unity-foundation.log ci-out/unity-foundation.log || true
+          grep -E "\[MEHR\]" /tmp/unity-foundation.log | tail -40 || true
+          if [ -f ci-out/foundation-report.md ]; then cat ci-out/foundation-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          ls -la ci-out Build 2>/dev/null || true
+          exit $status
+
+      - name: Collect the configured project
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out/configured-project
+          cp -r ProjectSettings ci-out/configured-project/ 2>/dev/null || true
+          cp -r Packages ci-out/configured-project/ 2>/dev/null || true
+          mkdir -p ci-out/configured-project/Assets/MEHR
+          cp -r Assets/XR ci-out/configured-project/Assets/ 2>/dev/null || true
+          cp -r Assets/MEHR/Settings ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
+          cp -r Assets/MEHR/Scenes ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
+          mkdir -p ci-out/configured-project/Assets/MEHR/Art/Shared
+          cp -r Assets/MEHR/Art/Shared/Interchange ci-out/configured-project/Assets/MEHR/Art/Shared/ 2>/dev/null || true
+          find ci-out/configured-project -maxdepth 3 -type f | head -60 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mehr-foundation-evidence
+          path: |
+            ci-out
+            Build
+          retention-days: 14
+          if-no-files-found: warn
