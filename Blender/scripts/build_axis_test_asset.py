@@ -64,6 +64,13 @@ def reset_scene():
     return scene
 
 
+def as_text(value):
+    """Blender exposes some build values as bytes; JSON needs text."""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return str(value)
+
+
 def add_box(name, location, size, role, material):
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
     obj = bpy.context.active_object
@@ -74,6 +81,7 @@ def add_box(name, location, size, role, material):
     obj.data.materials.append(material)
     obj["mehr_anatomical_role"] = role
     obj["mehr_units"] = "metres"
+    obj["mehr_convention"] = "MEHR-CS-1"
     return obj
 
 
@@ -170,8 +178,8 @@ def main():
     report = {
         "status": "PASS",
         "tool": "blender",
-        "blender_version": bpy.app.version_string,
-        "blender_build_hash": getattr(bpy.app, "build_hash", ""),
+        "blender_version": as_text(bpy.app.version_string),
+        "blender_build_hash": as_text(getattr(bpy.app, "build_hash", "")),
         "asset": os.path.basename(out_path),
         "asset_bytes": len(payload),
         "sha256": digest,

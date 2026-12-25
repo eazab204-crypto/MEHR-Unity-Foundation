@@ -225,7 +225,7 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          timeout --kill-after=1m 1800 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics \
+          timeout --kill-after=1m 1200 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics \
             -projectPath "$PWD" -buildTarget Android \
             -executeMethod MEHR.Foundation.Editor.PackageInstaller.Run -logFile /tmp/unity-packages.log
           status=$?

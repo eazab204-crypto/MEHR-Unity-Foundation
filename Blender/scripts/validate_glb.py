@@ -170,10 +170,19 @@ def main():
     if origin is not None and max(abs(value) for value in origin) > 1e-6:
         failures.append("origin node is not at (0,0,0): %s" % (origin,))
 
-    extras = document.get("asset", {}).get("extras", {})
-    convention = extras.get("mehr_convention")
+    # Blender writes object custom properties to node extras; the asset-level extras block is
+    # only populated by exporters that support it. Accept the convention from either place.
+    convention = document.get("asset", {}).get("extras", {}).get("mehr_convention")
+    convention_source = "asset.extras"
+    if convention is None:
+        for node in document.get("nodes", []):
+            value = node.get("extras", {}).get("mehr_convention")
+            if value is not None:
+                convention = value
+                convention_source = "node:%s" % node.get("name", "?")
+                break
     if convention != "MEHR-CS-1":
-        failures.append("asset extra mehr_convention is %r, expected MEHR-CS-1" % (convention,))
+        failures.append("mehr_convention is %r, expected MEHR-CS-1" % (convention,))
 
     meshes = document.get("meshes", [])
     primitives = sum(len(mesh.get("primitives", [])) for mesh in meshes)
@@ -184,6 +193,8 @@ def main():
         "bytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
         "generator": document.get("asset", {}).get("generator"),
+        "convention": convention,
+        "convention_source": convention_source,
         "gltf_version": document.get("asset", {}).get("version"),
         "node_count": len(document.get("nodes", [])),
         "mesh_count": len(meshes),
