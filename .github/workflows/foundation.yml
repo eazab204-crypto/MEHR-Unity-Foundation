@@ -170,7 +170,8 @@ jobs:
           timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
             install-modules --version "${UNITY_VERSION}" --module android --childModules 2>&1 | tee /tmp/hub-install-android.log
           test -d "${UNITY_PATH}/Editor" || { echo "::error::editor not installed at ${UNITY_PATH}"; exit 1; }
-          cat "${UNITY_PATH}/version"
+          test -x "${UNITY_PATH}/Editor/Unity" || { echo "::error::Unity executable missing at ${UNITY_PATH}/Editor/Unity"; exit 1; }
+          du -sh "${UNITY_PATH}" || true
           ls "${UNITY_PATH}/Editor/Data/PlaybackEngines"
 
       - name: Activate the Unity licence
