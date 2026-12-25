@@ -202,20 +202,38 @@ jobs:
           "${CLIENT}" ${FLAGS} --username "${UNITY_EMAIL}" --password "${UNITY_PASSWORD}" >"${log}" 2>&1 || code=$?
           echo "client exit ${code}"
           grep -v -i "password" "${log}" | tail -30 || true
-          if grep -q "ASSIGN_SEAT" "${log}" && ! grep -qi "No seat available" "${log}"; then
-            rm -f "${log}"
-            echo "licence seat assigned"
-            exit 0
-          fi
+          grep -E "Status: \[[0-9]+\]" "${log}" || true
+
+          # Failures first, by the client's own wording.
           if grep -qi "User is blocked due to continuous failures" "${log}"; then
             echo "::error::Unity has the account in a lockout (User is blocked due to continuous failures). Do not retry: the account must be unlocked first."
-          elif grep -qi "Invalid Credential" "${log}"; then
-            echo "::error::Unity rejected the credential (Invalid Credential, 143.002). Do not retry: the saved password is not one Unity accepts."
-          elif grep -qiE "No seat available|No license activation found for this computer" "${log}"; then
-            echo "::error::Unity processed the request but assigned no seat: no free Personal seat on the account."
-          else
-            echo "::error::Unity licence activation failed; see the client output above."
+            rm -f "${log}"
+            exit 1
           fi
+          if grep -qi "Invalid Credential" "${log}"; then
+            echo "::error::Unity rejected the credential (Invalid Credential, 143.002). Do not retry: the saved password is not one Unity accepts."
+            rm -f "${log}"
+            exit 1
+          fi
+          if grep -qiE "No seat available|No license activation found for this computer" "${log}"; then
+            echo "::error::Unity processed the request but assigned no seat: no free Personal seat on the account."
+            rm -f "${log}"
+            exit 1
+          fi
+
+          # Success is decided by the client's own account of the activation, not by one status
+          # token: a first activation answers ASSIGN_SEAT, and a machine that already holds the
+          # seat answers SameMachine. Both write the entitlement licence file, and both are
+          # success. The status line is printed above either way, so the run record says which.
+          if [ "${code}" -eq 0 ] \
+             && grep -q "Activation processed successfully" "${log}" \
+             && grep -q "Successfully updated UnityEntitlementLicense.xml" "${log}"; then
+            rm -f "${log}"
+            echo "licence activated"
+            exit 0
+          fi
+
+          echo "::error::Unity licence activation failed; see the client output above."
           rm -f "${log}"
           exit 1
 
@@ -322,6 +340,13 @@ jobs:
           CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
           if [ -z "${CLIENT}" ]; then
             echo "no licensing client to return with"
+            exit 0
+          fi
+          ULF="${HOME}/.local/share/unity3d/Unity/Unity_lic.ulf"
+          if [ ! -f "${ULF}" ]; then
+            echo "no ULF to return: this activation is entitlement-based (UnityEntitlementLicense.xml),"
+            echo "which the account keeps bound to the machine. Nothing to hand back, and no"
+            echo "authentication request is made either way."
             exit 0
           fi
           "${CLIENT}" --return-ulf 2>&1 | grep -v -i password | tail -8 || true
