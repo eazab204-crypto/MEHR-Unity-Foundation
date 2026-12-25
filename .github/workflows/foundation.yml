@@ -176,25 +176,53 @@ jobs:
 
       - name: Activate the Unity licence
         run: |
-          set -euo pipefail
-          if [ -z "${UNITY_EMAIL}" ] || [ -z "${UNITY_PASSWORD}" ]; then
-            echo "::error::UNITY_EMAIL / UNITY_PASSWORD repository secrets are not set; a Unity licence cannot be activated"
+          set -uo pipefail
+          # Unity 6 does not activate a Personal seat from editor arguments: -serial is the
+          # subscription path and does not apply to Personal. The seat is taken by the licensing
+          # client that ships inside the editor, exactly as GameCI's own activation step does.
+          CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
+          if [ -z "${CLIENT}" ] || [ ! -x "${CLIENT}" ]; then
+            echo "::error::the Unity licensing client was not found under ${UNITY_PATH}"
+            find "${UNITY_PATH}" -maxdepth 7 -name 'Unity.Licensing.Client*' 2>/dev/null || true
             exit 1
           fi
-          set +e
-          timeout --kill-after=1m 600 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics -quit \
-            -username "${UNITY_EMAIL}" -password "${UNITY_PASSWORD}" -logFile /tmp/unity-activate.log
-          status=$?
-          set -e
-          echo "activation exit code: $status"
-          grep -i -E "licen[cs]e|activation|entitlement" /tmp/unity-activate.log | grep -v -i "command line" | tail -40 || true
-          no_license=0
-          if grep -qi "No valid Unity Editor license" /tmp/unity-activate.log; then no_license=1; fi
-          rm -f /tmp/unity-activate.log
-          if [ "$no_license" -eq 1 ]; then
-            echo "::error::Unity reports no valid licence after activation"
+          FLAGS="--activate-all"
+          if "${CLIENT}" --help 2>&1 | grep -q -- '--include-personal'; then
+            FLAGS="--activate-all --include-personal"
+          fi
+          echo "licensing client: ${CLIENT}"
+          echo "activation flags: ${FLAGS}"
+          verdict=0
+          for attempt in 1 2 3 4 5; do
+            log="$(mktemp)"
+            "${CLIENT}" ${FLAGS} --username "${UNITY_EMAIL}" --password "${UNITY_PASSWORD}" >"${log}" 2>&1
+            code=$?
+            echo "--- attempt ${attempt}, client exit ${code}"
+            grep -v -i "password" "${log}" | tail -25 || true
+            if grep -q "ASSIGN_SEAT" "${log}" && ! grep -qi "No seat available" "${log}"; then
+              verdict=1
+              rm -f "${log}"
+              break
+            fi
+            if grep -qiE "No seat available|No license activation found for this computer" "${log}"; then
+              echo "::error::Unity processed the request but assigned no seat - the account has no free Personal seat (check the seats in use at id.unity.com)"
+              rm -f "${log}"
+              break
+            fi
+            if grep -qE "entitlement groups and 0 free entitlements|Access token is unavailable|License activation has failed|TimeoutPolicy did not complete" "${log}"; then
+              rm -f "${log}"
+              sleep $((attempt * 15))
+              continue
+            fi
+            rm -f "${log}"
+            if [ "${code}" -eq 0 ]; then verdict=1; fi
+            break
+          done
+          if [ "${verdict}" -ne 1 ]; then
+            echo "::error::Unity licence activation did not take a seat"
             exit 1
           fi
+          echo "licence seat assigned"
 
       - name: Restore Library cache
         uses: actions/cache@v4
@@ -215,6 +243,10 @@ jobs:
           set -e
           echo "import exit code: $status"
           tail -60 /tmp/unity-import.log || true
+          if grep -qi "No valid Unity Editor license" /tmp/unity-import.log; then
+            echo "::error::the editor still reports no valid licence after activation"
+            exit 1
+          fi
           if [ $status -ne 0 ]; then
             echo "::error::Unity could not open and import the project (exit $status)"
             exit $status
@@ -284,6 +316,20 @@ jobs:
           mkdir -p ci-out/configured-project/Assets/MEHR/Art/Shared
           cp -r Assets/MEHR/Art/Shared/Interchange ci-out/configured-project/Assets/MEHR/Art/Shared/ 2>/dev/null || true
           find ci-out/configured-project -maxdepth 3 -type f | head -60 || true
+
+      - name: Return the Unity licence seat
+        if: always()
+        run: |
+          set -uo pipefail
+          CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
+          if [ -z "${CLIENT}" ]; then
+            echo "no licensing client to return with"
+            exit 0
+          fi
+          "${CLIENT}" --return-ulf 2>&1 | grep -v -i password | tail -8 || true
+          xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -quit -returnlicense \
+            -username "${UNITY_EMAIL}" -password "${UNITY_PASSWORD}" -projectPath "$PWD" \
+            -logFile /dev/stdout 2>&1 | grep -v -i password | tail -8 || true
 
       - uses: actions/upload-artifact@v4
         if: always()
