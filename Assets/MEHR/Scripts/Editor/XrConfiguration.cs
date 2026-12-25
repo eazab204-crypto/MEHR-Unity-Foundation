@@ -92,11 +92,35 @@ namespace MEHR.Foundation.Editor
 
             assignedSettings.SetValue(general, manager, null);
 
-            object loader = ScriptableObject.CreateInstance(loaderType);
-            ((UnityEngine.Object)loader).name = "OpenXR Loader";
-            AssetDatabase.AddObjectToAsset((UnityEngine.Object)loader, SettingsAssetPath);
-
+            // Assign the loader through XR Management's own editor API first. That is the path the
+            // XR Management window uses, and it is the one that makes the OpenXR package create and
+            // register its own settings asset. The manual path below only runs if it is unavailable.
             FieldInfo loadersField = managerType.GetField("m_Loaders", BindingFlags.NonPublic | BindingFlags.Instance);
+            bool assignedThroughMetadataStore = false;
+            Type metadataStoreType = ReflectionUtil.FindType("UnityEditor.XR.Management.Metadata.XRPackageMetadataStore");
+            if (metadataStoreType != null)
+            {
+                MethodInfo assignLoader = metadataStoreType.GetMethod("AssignLoader",
+                    BindingFlags.Public | BindingFlags.Static, null,
+                    new[] { managerType, typeof(string), typeof(BuildTargetGroup) }, null);
+                if (assignLoader != null)
+                {
+                    try
+                    {
+                        object assigned = assignLoader.Invoke(null,
+                            new object[] { manager, loaderType.FullName, BuildTargetGroup.Android });
+                        assignedThroughMetadataStore = assigned is bool && (bool)assigned;
+                        log.Append("XRPackageMetadataStore.AssignLoader(").Append(loaderType.FullName).Append(") -> ")
+                            .Append(assignedThroughMetadataStore ? "true" : "false").Append("; ");
+                    }
+                    catch (Exception exception)
+                    {
+                        log.Append("XRPackageMetadataStore.AssignLoader threw ").Append(exception.GetType().Name)
+                            .Append(": ").Append(exception.Message).Append("; ");
+                    }
+                }
+            }
+
             if (loadersField == null)
             {
                 return new StepResult("XR Management + OpenXR", Status.Fail,
@@ -110,8 +134,16 @@ namespace MEHR.Foundation.Editor
                 loadersField.SetValue(manager, loaders);
             }
 
-            loaders.Add(loader);
-            log.Append("OpenXR loader attached (").Append(loaders.Count).Append(" loader(s)); ");
+            if (!assignedThroughMetadataStore)
+            {
+                object loader = ScriptableObject.CreateInstance(loaderType);
+                ((UnityEngine.Object)loader).name = "OpenXR Loader";
+                AssetDatabase.AddObjectToAsset((UnityEngine.Object)loader, SettingsAssetPath);
+                loaders.Add(loader);
+            }
+
+            log.Append("OpenXR loader attached (").Append(loaders.Count).Append(" loader(s), ")
+                .Append(assignedThroughMetadataStore ? "through XR Management" : "created directly").Append("); ");
 
             string settingsKey = FindSettingsKey(generalType, perTargetType);
             MethodInfo addConfig = typeof(EditorBuildSettings).GetMethod("AddConfigObject",
@@ -131,7 +163,13 @@ namespace MEHR.Foundation.Editor
 
             if (openXr.status != Status.Pass)
             {
-                return new StepResult("XR Management + OpenXR", openXr.status, log.ToString());
+                // The row is settled from the project state after the player build, by
+                // EvaluateAfterBuild, when the OpenXR package has had its full chance to create the
+                // settings asset. Nothing is hidden by deferring: if the asset is still missing or
+                // the Quest features still cannot be enabled then, that row fails and the run fails
+                // with it.
+                log.Append(" Deferred: the OpenXR row is settled from the project state after the build.");
+                return new StepResult("XR Management + OpenXR", Status.NotTested, log.ToString());
             }
 
             return new StepResult("XR Management + OpenXR", Status.Pass, log.ToString());
@@ -160,6 +198,197 @@ namespace MEHR.Foundation.Editor
             return "com.unity.xr.management.loader_settings";
         }
 
+        /// <summary>
+        /// True when an OpenXRSettings asset exists in the project, however it was created.
+        /// </summary>
+        public static bool OpenXrSettingsExist()
+        {
+            Type settingsType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRSettings");
+            return settingsType != null && FindOpenXrSettingsAsset(settingsType) != null;
+        }
+
+        /// <summary>
+        /// Loads the OpenXR settings into the editor and refreshes the package's feature list.
+        /// Called immediately before the player build, because Unity's XR build preprocess refuses
+        /// to run against a settings asset that has been written to disk but never loaded in this
+        /// session ("OpenXR Settings found in project but not yet loaded").
+        /// </summary>
+        public static StepResult LoadBeforeBuild()
+        {
+            Type settingsType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRSettings");
+            if (settingsType == null)
+            {
+                return new StepResult("OpenXR settings loaded before build", Status.Blocked,
+                    "OpenXRSettings type not found: com.unity.xr.openxr is not resolved.");
+            }
+
+            object settings = LoadOpenXrSettings(settingsType);
+            if (settings == null)
+            {
+                return new StepResult("OpenXR settings loaded before build", Status.Fail,
+                    "no OpenXR settings asset exists in the project, so nothing could be loaded before the build.");
+            }
+
+            int refreshed = RefreshFeatures();
+            AssetDatabase.SaveAssets();
+
+            StringBuilder log = new StringBuilder();
+            log.Append("OpenXR settings asset loaded from ")
+                .Append(AssetDatabase.GetAssetPath(settings as UnityEngine.Object))
+                .Append("; features refreshed: ").Append(refreshed).Append('.');
+            return new StepResult("OpenXR settings loaded before build", Status.Pass, log.ToString());
+        }
+
+        /// <summary>
+        /// Settles the OpenXR row from the project's actual state after the player build, when the
+        /// OpenXR package has had every chance to create and populate its settings asset.
+        /// </summary>
+        public static StepResult EvaluateAfterBuild()
+        {
+            Type perTargetType = ReflectionUtil.FindType("UnityEditor.XR.Management.XRGeneralSettingsPerBuildTarget");
+            Type generalType = ReflectionUtil.FindType("UnityEngine.XR.Management.XRGeneralSettings");
+            Type managerType = ReflectionUtil.FindType("UnityEngine.XR.Management.XRManagerSettings");
+
+            UnityEngine.Object settingsAsset = perTargetType == null
+                ? null
+                : AssetDatabase.LoadAssetAtPath(SettingsAssetPath, perTargetType);
+            if (settingsAsset == null)
+            {
+                return new StepResult("OpenXR settings after build", Status.Fail,
+                    "the XR Management settings asset " + SettingsAssetPath + " is missing after the build.");
+            }
+
+            object general = ReflectionUtil.InvokeInstance(settingsAsset, "XRGeneralSettingsForBuildTarget", BuildTargetGroup.Android);
+            object manager = general == null ? null : generalType.GetProperty("AssignedSettings")?.GetValue(general, null);
+            int loaderCount = 0;
+            if (manager != null && managerType != null)
+            {
+                FieldInfo loadersField = managerType.GetField("m_Loaders", BindingFlags.NonPublic | BindingFlags.Instance);
+                IList loaders = loadersField == null ? null : loadersField.GetValue(manager) as IList;
+                loaderCount = loaders == null ? 0 : loaders.Count;
+            }
+
+            StringBuilder log = new StringBuilder();
+            log.Append("XR Management settings present; ").Append(loaderCount).Append(" loader(s) assigned for Android; ");
+
+            StepResult openXr = ConfigureOpenXr();
+            log.Append(openXr.detail);
+            return new StepResult("OpenXR settings after build", openXr.status, log.ToString());
+        }
+
+        private static object LoadOpenXrSettings(Type settingsType)
+        {
+            MethodInfo getSettings = settingsType.GetMethod("GetSettingsForBuildTargetGroup",
+                BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(BuildTargetGroup) }, null);
+            if (getSettings != null)
+            {
+                object settings = getSettings.Invoke(null, new object[] { BuildTargetGroup.Android });
+                if (settings != null)
+                {
+                    return settings;
+                }
+            }
+
+            return FindOpenXrSettingsAsset(settingsType);
+        }
+
+        private static object FindOpenXrSettingsAsset(Type settingsType)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:" + settingsType.Name);
+            for (int i = 0; i < guids.Length; i++)
+            {
+                UnityEngine.Object asset = AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath(guids[i]), settingsType);
+                if (asset != null)
+                {
+                    return asset;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Creates the OpenXR settings asset at the path the package itself uses, then asks the
+        /// package to populate its feature list. Only reached when the package has not created the
+        /// asset on its own; the created asset is real and saved, not a stand-in.
+        /// </summary>
+        private static object CreateOpenXrSettingsAsset(Type settingsType)
+        {
+            string path = ResolveOpenXrSettingsPath();
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            ScriptableObject asset = ScriptableObject.CreateInstance(settingsType);
+            asset.name = Path.GetFileNameWithoutExtension(path);
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            RefreshFeatures();
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.LoadAssetAtPath(path, settingsType);
+        }
+
+        private static string ResolveOpenXrSettingsPath()
+        {
+            Type pathsType = ReflectionUtil.FindType("UnityEditor.XR.OpenXR.OpenXRSettingsPaths");
+            if (pathsType != null)
+            {
+                MethodInfo getPath = pathsType.GetMethod("GetSettingsPathForBuildTargetGroup",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, null,
+                    new[] { typeof(BuildTargetGroup) }, null);
+                if (getPath != null)
+                {
+                    try
+                    {
+                        string resolved = getPath.Invoke(null, new object[] { BuildTargetGroup.Android }) as string;
+                        if (!string.IsNullOrEmpty(resolved))
+                        {
+                            return resolved;
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // Fall through to the conventional path below.
+                    }
+                }
+            }
+
+            return "Assets/XR/Settings/OpenXR Package Settings.asset";
+        }
+
+        private static int RefreshFeatures()
+        {
+            Type featureHelpers = ReflectionUtil.FindType("UnityEditor.XR.OpenXR.Features.FeatureHelpers");
+            if (featureHelpers == null)
+            {
+                return -1;
+            }
+
+            MethodInfo refresh = featureHelpers.GetMethod("RefreshFeatures",
+                BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(BuildTargetGroup) }, null);
+            if (refresh == null)
+            {
+                return -1;
+            }
+
+            try
+            {
+                refresh.Invoke(null, new object[] { BuildTargetGroup.Android });
+                return 1;
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
+        }
+
         private static StepResult ConfigureOpenXr()
         {
             Type settingsType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRSettings");
@@ -176,6 +405,16 @@ namespace MEHR.Foundation.Editor
             }
 
             object settings = getSettings.Invoke(null, new object[] { BuildTargetGroup.Android });
+            if (settings == null)
+            {
+                settings = FindOpenXrSettingsAsset(settingsType);
+            }
+
+            if (settings == null)
+            {
+                settings = CreateOpenXrSettingsAsset(settingsType);
+            }
+
             if (settings == null)
             {
                 return new StepResult("OpenXR settings", Status.Fail, "OpenXR settings for Android could not be created.");

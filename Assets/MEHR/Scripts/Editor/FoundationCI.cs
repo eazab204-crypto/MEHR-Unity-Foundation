@@ -52,10 +52,16 @@ namespace MEHR.Foundation.Editor
             report.steps.Add(SnapshotEffectiveSettings());
             report.steps.Add(ReadBlenderReport());
 
+            // Load the XR settings into this editor session before the build: Unity's XR build
+            // preprocess refuses to run against a settings asset that was written to disk but never
+            // loaded here, and asks for a rebuild instead.
+            report.steps.Add(XrConfiguration.LoadBeforeBuild());
+
             // Write the report before the build so a build crash still leaves evidence.
             report.WriteTo(OutputDirectory);
 
             report.steps.Add(BuildApk());
+            report.steps.Add(XrConfiguration.EvaluateAfterBuild());
             AddValidationRows();
             report.WriteTo(OutputDirectory);
 
@@ -206,6 +212,28 @@ namespace MEHR.Foundation.Editor
 
         private static StepResult BuildApk()
         {
+            StepResult first = BuildOnce();
+            if (first.status == Status.Pass)
+            {
+                return first;
+            }
+
+            // Unity's own message when the XR preprocess runs before the settings have loaded:
+            // "OpenXR Settings found in project but not yet loaded. Please build again." That is a
+            // documented second pass, so it is taken exactly once, and both attempts are recorded.
+            if (first.detail.IndexOf("not yet loaded", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return first;
+            }
+
+            AssetDatabase.Refresh();
+            StepResult second = BuildOnce();
+            return new StepResult("Android APK build", second.status,
+                "attempt 1 failed (" + first.detail + ") because Unity asked for a rebuild; attempt 2: " + second.detail);
+        }
+
+        private static StepResult BuildOnce()
+        {
             try
             {
                 Directory.CreateDirectory("Build");
@@ -271,7 +299,16 @@ namespace MEHR.Foundation.Editor
             StepResult android = FindStep("Android player settings");
             report.validation.Insert(3, new ValidationRow("Android configuration", android.status, android.detail));
 
-            StepResult xr = FindStep("XR Management + OpenXR");
+            // The OpenXR row is settled from the project's state after the build, when the OpenXR
+            // package has created and populated its settings asset. The earlier step is only used
+            // when the after-build evaluation did not run at all.
+            StepResult xr = FindStep("OpenXR settings after build");
+            if (xr.status == Status.NotTested)
+            {
+                StepResult early = FindStep("XR Management + OpenXR");
+                xr = new StepResult("OpenXR", early.status, early.detail + " | after build: " + xr.detail);
+            }
+
             report.validation.Insert(4, new ValidationRow("OpenXR", xr.status, xr.detail));
 
             StepResult axis = FindStep("Blender to Unity interchange");
