@@ -248,10 +248,21 @@ namespace MEHR.Foundation.Editor
                 BuildSummary summary = buildReport.summary;
                 bool ok = summary.result == BuildResult.Succeeded;
 
+                // Two different numbers, both reported, because they are not the same quantity:
+                // the APK file a headset installs, and Unity's own total for the build.
+                long apkBytes = File.Exists(ApkPath) ? new FileInfo(ApkPath).Length : 0;
+                long listedFilesBytes = 0;
+                for (int f = 0; f < buildReport.files.Length; f++)
+                {
+                    listedFilesBytes += (long)buildReport.files[f].size;
+                }
+
                 StringBuilder detail = new StringBuilder();
                 detail.Append("result=").Append(summary.result)
+                    .Append("; apk=").Append(ApkPath).Append(" (").Append(apkBytes.ToString("N0")).Append(" bytes on disk)")
+                    .Append("; unityBuildTotalSize=").Append(summary.totalSize.ToString("N0")).Append(" bytes (BuildSummary.totalSize)")
+                    .Append("; unityListedFiles=").Append(buildReport.files.Length).Append(" totalling ").Append(listedFilesBytes.ToString("N0")).Append(" bytes")
                     .Append("; output=").Append(summary.outputPath)
-                    .Append("; size=").Append(summary.totalSize.ToString("N0")).Append(" bytes")
                     .Append("; duration=").Append(summary.totalTime.TotalSeconds.ToString("F1")).Append(" s")
                     .Append("; errors=").Append(summary.totalErrors)
                     .Append("; warnings=").Append(summary.totalWarnings);

@@ -24,8 +24,8 @@ written as documents and, where it applies, as code.
 the project opens and imports, 16 packages resolve, URP and OpenXR and the Android player settings
 are applied and then read back from the editor's live APIs, the Blender asset imports into Unity
 with the coordinate correction measured at 0.000 degrees of error, seven foundation self-checks
-pass, and an Android APK builds with **0 errors and 0 warnings** at 689,601,432 bytes in 568
-seconds. That APK is a foundation build: a camera, a key light and the canonical origin, nothing
+pass, and an Android APK builds with **0 errors and 0 warnings** in 568 seconds, producing a
+35,379,835-byte APK file. That APK is a foundation build: a camera, a key light and the canonical origin, nothing
 clinical. It proves the pipeline, not the surgery.
 
 **The one caveat.** In the OpenXR evidence line the report also prints a loader count that reads
@@ -124,7 +124,9 @@ com.unity.searcher@4.9.3                  com.unity.test-framework.performance@3
   variant preservation, coordinate mapping to world axes, direction classification on all six axes,
   registry lookup by category, and scenario sets reporting structures missing from the registry.
 - Effective settings snapshot: PASS, written from the editor's live APIs rather than from source.
-- Android APK build: PASS. `result=Succeeded`, 689,601,432 bytes, 568.4 s, 0 errors, 0 warnings.
+- Android APK build: PASS. `result=Succeeded`, 568.4 s, 0 errors, 0 warnings. The APK file on
+  disk is 35,379,835 bytes; Unity's BuildReport reported a total build size of 689,601,432 bytes.
+  Section 3.2 says what each number is.
 
 ### 3.1 Authentication budget and lockout history
 
@@ -154,6 +156,19 @@ which authenticates nothing.
 The lockout cleared after the account owner reset the Unity ID password, and activation has been
 green on every run since.
 
+### 3.2 APK size: what each number means
+
+Two different measurements were quoted for the same build, and they are not the same quantity.
+
+| Measurement | Value | What it is | Where it comes from |
+| --- | --- | --- | --- |
+| APK file size | 35,379,835 bytes (33.7 MiB) | the actual `.apk` file written to disk | `ls -la Build/MEHR-Foundation-Android.apk` in the run log |
+| Unity build size | 689,601,432 bytes (657.7 MiB) | `BuildSummary.totalSize`, Unity's own total for the build. It is not the APK file size: Unity counts the build's output before the APK compression, and the exact composition is measured in the note below | the build step's `foundation-report.json` and the report's step detail |
+
+An earlier version of this report quoted only the Unity figure and called it the APK size. That was
+wrong: 689,601,432 bytes is Unity's build total, and the APK a headset would install is 35,379,835
+bytes. Both numbers are real; they measure different things.
+
 ## 4. Validation table
 
 | Validation | Status | Evidence from run 51844173860 |
@@ -167,7 +182,7 @@ green on every run since.
 | Export Pipeline | **PASS** | Export: sha256, node graph and marker positions verified in glTF space. Import: the GLB loads in Unity, frame determinant 1.000, correction (0.7071, 0, 0, 0.7071), maximum angle error 0.000 degrees, maximum distance error 0.00000 m after correction. |
 | Coordinate System | **PASS** | MEHR-CS-1 measured correct in the interchange file and again inside Unity after the import correction; the self-check that maps anatomical directions to world axes passes. |
 | GitHub | **PASS** | Public repository, workflow dispatch-only with a repository-owner guard on both jobs, credentials masked at the top of the Unity job and never printed, artifacts uploaded per run, CI green end to end. |
-| Android Build | **PASS** | `result=Succeeded`; `Build/MEHR-Foundation-Android.apk`, 689,601,432 bytes, 568.4 s, 0 errors, 0 warnings, built for Android ARM64 with IL2CPP. |
+| Android Build | **PASS** | `result=Succeeded`, 568.4 s, 0 errors, 0 warnings, built for Android ARM64 with IL2CPP. The APK file is 35,379,835 bytes; Unity's BuildReport total build size was 689,601,432 bytes (see section 3.2 for both definitions). |
 
 ## 5. Deliverables from the task list
 

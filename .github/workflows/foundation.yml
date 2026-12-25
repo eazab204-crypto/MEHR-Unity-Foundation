@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install pinned Blender
         run: |
@@ -115,7 +115,7 @@ jobs:
           PY
           cat ci-out/blender-report.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: mehr-axis-test
           path: |
@@ -136,7 +136,7 @@ jobs:
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Mask the Unity credentials
         run: |
@@ -268,7 +268,7 @@ jobs:
           exit 1
 
       - name: Restore Library cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: Library
           key: Library-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
@@ -317,7 +317,7 @@ jobs:
           echo "manifest:"; cat Packages/manifest.json
 
       - name: Fetch the Blender axis asset
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: mehr-axis-test
           path: ci-in
@@ -382,7 +382,7 @@ jobs:
           "${CLIENT}" --return-ulf 2>&1 | grep -v -i password | tail -8 || true
           exit 0
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: mehr-foundation-evidence
