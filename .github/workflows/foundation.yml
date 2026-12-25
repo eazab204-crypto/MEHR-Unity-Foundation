@@ -207,6 +207,11 @@ jobs:
               rm -f "${log}"
               break
             fi
+            if grep -qi "User is blocked due to continuous failures" "${log}"; then
+              echo "::error::Unity has the account in its temporary lockout window (\"User is blocked due to continuous failures\"). The credential is not the problem any more; wait the window out before the next attempt, because every attempt inside it can extend it."
+              rm -f "${log}"
+              break
+            fi
             if grep -qiE "No seat available|No license activation found for this computer" "${log}"; then
               echo "::error::Unity processed the request but assigned no seat - the account has no free Personal seat (check the seats in use at id.unity.com)"
               rm -f "${log}"
