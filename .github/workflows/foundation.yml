@@ -1,12 +1,18 @@
 name: MEHR foundation
 
 # The repository is public, so Actions minutes are not metered. Two consequences are handled here:
-#   1. the workflow is still workflow_dispatch only, so nothing runs on a push, a fork or a PR;
+#   1. the workflow is workflow_dispatch only, so nothing runs on a push, a fork or a PR;
 #   2. every job carries a repository-owner guard, so a fork or a copy of this file can never run
 #      it against somebody else's account.
 # No secret is echoed, printed, passed where it would reach a log, or written to an artifact: the
-# Unity credentials are masked at the top of the Unity job and are only ever handed to the editor
-# as an environment value.
+# Unity credentials are masked at the top of the Unity job and are only ever handed to the
+# licensing client as an environment value.
+#
+# Authentication budget, deliberately small: a Unity licensing-client activation makes TWO
+# authentication requests against the account (assign the seat, then update the entitlement licence
+# file), and the account locks itself after a run of failed sign-ins. So there is exactly one
+# activation attempt per run, no retry loop, and the return step uses --return-ulf, which
+# authenticates nothing.
 
 on:
   workflow_dispatch:
@@ -164,7 +170,6 @@ jobs:
           sudo mkdir -p /opt/unity/editors
           sudo chown -R "$(id -u):$(id -g)" /opt/unity
           xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --set /opt/unity/editors/
-          echo "install path: $(xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --get 2>/dev/null || true)"
           timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
             install --version "${UNITY_VERSION}" --changeset "${UNITY_CHANGESET}" 2>&1 | tee /tmp/hub-install-editor.log
           timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
@@ -176,12 +181,8 @@ jobs:
 
       - name: Activate the Unity licence
         run: |
-          # One attempt, once, on purpose.
-          #
-          # Each licensing-client activation makes TWO authentication requests against the Unity
-          # account (one to assign the seat, one to update the entitlement licence file), and the
-          # account locks itself after a run of failed sign-ins. A retry loop here would multiply
-          # that count, so there is no loop: a single invocation, whose result is reported as-is.
+          # One attempt, once, on purpose: the client makes two authentication requests per
+          # activation and the account locks itself after a run of failures. No loop, no retry.
           set -uo pipefail
           set +e
           CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
@@ -207,7 +208,7 @@ jobs:
             exit 0
           fi
           if grep -qi "User is blocked due to continuous failures" "${log}"; then
-            echo "::error::Unity has the account in a lockout (\"User is blocked due to continuous failures\"). Do not retry: the account must be unlocked first."
+            echo "::error::Unity has the account in a lockout (User is blocked due to continuous failures). Do not retry: the account must be unlocked first."
           elif grep -qi "Invalid Credential" "${log}"; then
             echo "::error::Unity rejected the credential (Invalid Credential, 143.002). Do not retry: the saved password is not one Unity accepts."
           elif grep -qiE "No seat available|No license activation found for this computer" "${log}"; then
@@ -314,10 +315,8 @@ jobs:
       - name: Return the Unity licence seat
         if: always()
         run: |
-          # --return-ulf only. The editor's -returnlicense form needs -username/-password, which is
-          # another authentication request against the account; it is deliberately not used here.
-          # A ULF return makes no authentication request at all, and a failed activation leaves no
-          # seat to return in the first place.
+          # --return-ulf only: it makes no authentication request. The editor's -returnlicense form
+          # needs -username/-password, which would be another sign-in attempt, so it is not used.
           set -uo pipefail
           set +e
           CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
@@ -327,223 +326,6 @@ jobs:
           fi
           "${CLIENT}" --return-ulf 2>&1 | grep -v -i password | tail -8 || true
           exit 0
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mehr-axis-test
-          path: |
-            ci-out/run1/mehr-axis-test.glb
-            ci-out/blender-report.json
-            ci-out/run1/blender-report.json
-            ci-out/run1/glb-validation.json
-            ci-out/run1/blender.log
-          retention-days: 14
-
-  unity-foundation:
-    name: Unity 6000.0.85f2 foundation (Android)
-    if: github.repository_owner == 'eazab204-crypto'
-    needs: blender-asset
-    runs-on: ubuntu-22.04
-    timeout-minutes: 150
-    env:
-      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Mask the Unity credentials
-        run: |
-          if [ -n "${UNITY_EMAIL}" ]; then echo "::add-mask::${UNITY_EMAIL}"; fi
-          if [ -n "${UNITY_PASSWORD}" ]; then echo "::add-mask::${UNITY_PASSWORD}"; fi
-          echo "credentials present: email=$([ -n "${UNITY_EMAIL}" ] && echo yes || echo no) password=$([ -n "${UNITY_PASSWORD}" ] && echo yes || echo no)"
-
-      - name: Free disk space
-        run: |
-          set -euo pipefail
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
-                      /usr/local/share/boost /usr/share/swift /opt/az /usr/local/graalvm /usr/local/share/chromium || true
-          sudo apt-get clean || true
-          df -h /
-
-      - name: Install Unity Hub and the pinned editor with Android support
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends zenity libgbm1 gnupg xvfb \
-            libglu1-mesa libxcursor1 libxrandr2 libxi6 libxinerama1 libnss3 libasound2 \
-            libgtk-3-0 libpulse0 libcups2 libdrm2 libxcomposite1 libxdamage1 libxfixes3 \
-            libxrender1 libxtst6 libxkbcommon0
-          wget -qO - https://hub.unity3d.com/linux/keys/public | gpg --dearmor | sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
-          echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] https://hub.unity3d.com/linux/repos/deb stable main" \
-            | sudo tee /etc/apt/sources.list.d/unityhub.list > /dev/null
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends "unityhub=${UNITY_HUB_VERSION}"
-          test -x /usr/lib/unityhub/unityhub-bin
-          sudo mkdir -p /opt/unity/editors
-          sudo chown -R "$(id -u):$(id -g)" /opt/unity
-          xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --set /opt/unity/editors/
-          echo "install path: $(xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --get 2>/dev/null || true)"
-          timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
-            install --version "${UNITY_VERSION}" --changeset "${UNITY_CHANGESET}" 2>&1 | tee /tmp/hub-install-editor.log
-          timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
-            install-modules --version "${UNITY_VERSION}" --module android --childModules 2>&1 | tee /tmp/hub-install-android.log
-          test -d "${UNITY_PATH}/Editor" || { echo "::error::editor not installed at ${UNITY_PATH}"; exit 1; }
-          test -x "${UNITY_PATH}/Editor/Unity" || { echo "::error::Unity executable missing at ${UNITY_PATH}/Editor/Unity"; exit 1; }
-          du -sh "${UNITY_PATH}" || true
-          ls "${UNITY_PATH}/Editor/Data/PlaybackEngines"
-
-      - name: Activate the Unity licence
-        run: |
-          # One attempt, once, on purpose.
-          #
-          # Each licensing-client activation makes TWO authentication requests against the Unity
-          # account (one to assign the seat, one to update the entitlement licence file), and the
-          # account locks itself after a run of failed sign-ins. A retry loop here would multiply
-          # that count, so there is no loop: a single invocation, whose result is reported as-is.
-          set -uo pipefail
-          set +e
-          CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
-          if [ -z "${CLIENT}" ] || [ ! -x "${CLIENT}" ]; then
-            echo "::error::the Unity licensing client was not found under ${UNITY_PATH}"
-            find "${UNITY_PATH}" -maxdepth 7 -name 'Unity.Licensing.Client*' 2>/dev/null || true
-            exit 1
-          fi
-          FLAGS="--activate-all"
-          if "${CLIENT}" --help 2>&1 | grep -q -- '--include-personal'; then
-            FLAGS="--activate-all --include-personal"
-          fi
-          echo "licensing client: ${CLIENT}"
-          echo "activation flags: ${FLAGS}"
-          log="$(mktemp)"
-          code=0
-          "${CLIENT}" ${FLAGS} --username "${UNITY_EMAIL}" --password "${UNITY_PASSWORD}" >"${log}" 2>&1 || code=$?
-          echo "client exit ${code}"
-          grep -v -i "password" "${log}" | tail -30 || true
-          if grep -q "ASSIGN_SEAT" "${log}" && ! grep -qi "No seat available" "${log}"; then
-            rm -f "${log}"
-            echo "licence seat assigned"
-            exit 0
-          fi
-          if grep -qi "User is blocked due to continuous failures" "${log}"; then
-            echo "::error::Unity has the account in a lockout (\"User is blocked due to continuous failures\"). Do not retry: the account must be unlocked first."
-          elif grep -qi "Invalid Credential" "${log}"; then
-            echo "::error::Unity rejected the credential (Invalid Credential, 143.002). Do not retry: the saved password is not one Unity accepts."
-          elif grep -qiE "No seat available|No license activation found for this computer" "${log}"; then
-            echo "::error::Unity processed the request but assigned no seat: no free Personal seat on the account."
-          else
-            echo "::error::Unity licence activation failed; see the client output above."
-          fi
-          rm -f "${log}"
-          exit 1
-
-      - name: Restore Library cache
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-${{ env.UNITY_VERSION }}-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: |
-            Library-${{ env.UNITY_VERSION }}-
-
-      - name: Open and import the project
-        run: |
-          set -euo pipefail
-          mkdir -p ci-out
-          set +e
-          timeout --kill-after=1m 1800 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics -quit \
-            -projectPath "$PWD" -buildTarget Android -logFile /tmp/unity-import.log
-          status=$?
-          set -e
-          echo "import exit code: $status"
-          tail -60 /tmp/unity-import.log || true
-          if grep -qi "No valid Unity Editor license" /tmp/unity-import.log; then
-            echo "::error::the editor still reports no valid licence after activation"
-            exit 1
-          fi
-          if [ $status -ne 0 ]; then
-            echo "::error::Unity could not open and import the project (exit $status)"
-            exit $status
-          fi
-          cp /tmp/unity-import.log ci-out/unity-import.log
-          ls -la Packages/ ProjectSettings/ | head -40
-
-      - name: Install and resolve packages
-        run: |
-          set -euo pipefail
-          set +e
-          timeout --kill-after=1m 1200 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics \
-            -projectPath "$PWD" -buildTarget Android \
-            -executeMethod MEHR.Foundation.Editor.PackageInstaller.Run -logFile /tmp/unity-packages.log
-          status=$?
-          set -e
-          echo "package install exit code: $status"
-          grep -E "\[MEHR\]|OK |FAILED|PENDING" /tmp/unity-packages.log | tail -40 || true
-          cp /tmp/unity-packages.log ci-out/unity-packages.log
-          if [ -f ci-out/package-install.txt ]; then cat ci-out/package-install.txt; fi
-          grep -q "com.unity.render-pipelines.universal" Packages/manifest.json || {
-            echo "::error::the URP package did not reach Packages/manifest.json"; exit 1; }
-          grep -q "com.unity.xr.openxr" Packages/manifest.json || {
-            echo "::error::the OpenXR package did not reach Packages/manifest.json"; exit 1; }
-          echo "manifest:"; cat Packages/manifest.json
-
-      - name: Fetch the Blender axis asset
-        uses: actions/download-artifact@v4
-        with:
-          name: mehr-axis-test
-          path: ci-in
-
-      - name: Place the interchange asset in the project
-        run: |
-          set -euo pipefail
-          mkdir -p Assets/MEHR/Art/Shared/Interchange
-          cp ci-in/run1/mehr-axis-test.glb Assets/MEHR/Art/Shared/Interchange/mehr-axis-test.glb
-          ls -la Assets/MEHR/Art/Shared/Interchange ci-in
-
-      - name: Configure, validate and build
-        run: |
-          set -euo pipefail
-          set +e
-          timeout --kill-after=2m 5400 xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -nographics -quit \
-            -projectPath "$PWD" -buildTarget Android \
-            -executeMethod MEHR.Foundation.Editor.FoundationCI.Run -logFile /tmp/unity-foundation.log
-          status=$?
-          set -e
-          echo "foundation exit code: $status"
-          cp /tmp/unity-foundation.log ci-out/unity-foundation.log || true
-          grep -E "\[MEHR\]" /tmp/unity-foundation.log | tail -40 || true
-          if [ -f ci-out/foundation-report.md ]; then cat ci-out/foundation-report.md >> "$GITHUB_STEP_SUMMARY"; fi
-          ls -la ci-out Build 2>/dev/null || true
-          exit $status
-
-      - name: Collect the configured project
-        if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p ci-out/configured-project
-          cp -r ProjectSettings ci-out/configured-project/ 2>/dev/null || true
-          cp -r Packages ci-out/configured-project/ 2>/dev/null || true
-          mkdir -p ci-out/configured-project/Assets/MEHR
-          cp -r Assets/XR ci-out/configured-project/Assets/ 2>/dev/null || true
-          cp -r Assets/MEHR/Settings ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
-          cp -r Assets/MEHR/Scenes ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
-          mkdir -p ci-out/configured-project/Assets/MEHR/Art/Shared
-          cp -r Assets/MEHR/Art/Shared/Interchange ci-out/configured-project/Assets/MEHR/Art/Shared/ 2>/dev/null || true
-          find ci-out/configured-project -maxdepth 3 -type f | head -60 || true
-
-      - name: Return the Unity licence seat
-        if: always()
-        run: |
-          set -uo pipefail
-          set +e
-          CLIENT="$(find "${UNITY_PATH}" -type f -name 'Unity.Licensing.Client' -path '*Licensing/Client/*' 2>/dev/null | head -1)"
-          if [ -z "${CLIENT}" ]; then
-            echo "no licensing client to return with"
-            exit 0
-          fi
-          "${CLIENT}" --return-ulf 2>&1 | grep -v -i password | tail -8 || true
-          xvfb-run -a "${UNITY_PATH}/Editor/Unity" -batchmode -quit -returnlicense \
-            -username "${UNITY_EMAIL}" -password "${UNITY_PASSWORD}" -projectPath "$PWD" \
-            -logFile /dev/stdout 2>&1 | grep -v -i password | tail -8 || true
 
       - uses: actions/upload-artifact@v4
         if: always()
