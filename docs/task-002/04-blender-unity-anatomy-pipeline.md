@@ -182,10 +182,34 @@ Design constraints for that job, so it cannot destabilise the foundation:
 The pipeline's output for a given source, Blender build and exporter version must be byte-identical on
 every run. That is the property that lets a reviewer say "this GLB is what was reviewed" and be right.
 
-## 9. What this pipeline does not do
+## 9. Where the geometry comes from
 
-- It does not generate anatomy. No procedural anatomy, no AI-generated meshes: a structure's shape is
-  authored and reviewed, and a generated mesh has no reference to be verified against.
+Owner decision D2 fixes the production policy, and it is a policy about origin, not about tools:
+
+1. **Original MEHR geometry is mandatory.** Every shipped structure is authored by MEHR against the
+   cited references of `01`. No third-party anatomical mesh is used as production geometry, and no
+   shipped geometry is derived from a third-party mesh dataset. D3 adds that no share-alike source
+   enters the library at all.
+2. **Procedural or computational generation is allowed only on the same terms as hand modelling.**
+   It may be used where the output can be supported by traceable anatomical evidence, by deterministic
+   source code that a reviewer can read and re-run, and by human anatomical review. Generated geometry
+   that cannot name its evidence is not a shortcut, it is an unverifiable asset.
+3. **AI-generated geometry is never treated as correct because it looks plausible.** If a generative
+   step is ever used, its output enters the review workflow as an unverified proposal, exactly like a
+   hand-made mesh, and the anatomical reviewer's sign-off is still the only thing that makes it
+   usable. "It looks like an appendix" is not evidence; `01` section 1 already says so.
+4. **The acceptance standard does not change with the tool.** Evidence-based anatomical review decides,
+   whichever way the vertices were produced.
+
+This replaces an earlier draft of this document that prohibited procedural and AI-generated geometry
+outright. That blanket prohibition was not the owner's decision and was stricter than the evidence
+required: what matters is that every shipped vertex can be traced to evidence and reviewed, not which
+tool placed it.
+
+## 10. What this pipeline does not do
+
 - It does not rig, skin or animate. Deformation is a later task, and the pipeline only reserves the
   requirement (even edge flow, separate interaction mesh).
 - It does not decide budgets. It enforces the budgets `06` derives.
+- It does not decide what is anatomically correct. It reports what it measured; a named reviewer
+  decides what that means (see `05`).

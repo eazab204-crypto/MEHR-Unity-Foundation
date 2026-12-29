@@ -20,6 +20,13 @@ Four statuses, inherited unchanged from Task 001, each with a named reviewer and
 Only a named person raises a status, and the reviewer's name and date are part of the record. An
 automated run can never raise anything above `StructurallyValidated`.
 
+**Owner decision D1:** the anatomist and the surgeon are appointed separately, before the review gates
+that need them. No reviewer name is invented anywhere in this package, and no structure may be
+described as anatomically or clinically approved until a real named person has signed it. The ladder is
+built for that reality: technical work reaches `StructurallyValidated` on its own, and the two human
+levels simply stay empty until a reviewer exists. An empty level is honest; a filled one with a
+fictional name would be the most damaging thing this project could ship.
+
 ## 2. The six review stages
 
 | Stage | Question | Reviewer | Evidence produced |
@@ -104,9 +111,10 @@ not maintained by hand.
 
 1. **A source that does not permit commercial use cannot enter a release build.** It may exist in a
    research branch, flagged, and the release build refuses it.
-2. **Share-alike is a product decision, not a production decision.** A CC BY-SA-derived mesh obliges
-   MEHR to license the derivative work under the same terms. Because MEHR is a subscription product,
-   that decision belongs to the owner, per asset, in writing.
+2. **Share-alike is not introduced.** Owner decision D3: no CC BY-SA or other share-alike-derived
+   geometry enters the production library, because it would oblige MEHR to license its derivative
+   library on the same terms. The register still records share-alike flags, because a reference or a
+   texture could raise the question later and the answer must be visible rather than assumed.
 3. **Publicly downloadable is not the same as usable.** Every third-party dataset is reviewed before
    use; "it was free on the internet" is not a provenance record.
 4. **Licences change.** BodyParts3D's downloadable data moved from CC BY-SA 2.1 Japan to **CC BY 4.0**
@@ -152,13 +160,14 @@ overclaims. The report of `07` follows the same discipline.
 
 ## 9. Unresolved decisions this document raises
 
-1. **Who the named reviewers are.** MEHR needs at least one anatomist and one surgeon willing to be
-   named in the record. Without them, the ladder stops at `StructurallyValidated`, and the product
-   must say so.
-2. **Whether to accept share-alike sources at all.** This is a commercial decision about the licence
-   of MEHR's own derivative library.
-3. **Whether any third-party dataset is used for production geometry**, or whether all production
-   anatomy is authored originally against references. The former is faster and cheaper; the latter is
-   cleaner to license and to defend. The register supports either; the owner decides.
-4. **Whether a formal medical-device regulatory position is needed.** MEHR is currently a training
+1. **When the named reviewers are appointed** (D1 settles that they are not invented; the date is
+   still open). Until then the ladder stops at `StructurallyValidated`, and the product says so.
+2. **Whether a formal medical-device regulatory position is needed.** MEHR is currently a training
    product, not a medical device; if that changes, the validation workflow changes with it.
+3. **What happens to existing structures if a reviewer later rejects one.** The workflow assumes
+   re-review from V2; the commercial consequence of pulling an asset from a shipped scenario is a
+   product decision, not a documentation one.
+
+Settled by the owner and no longer open: third-party production geometry (D2 - not used), share-alike
+sources (D3 - not introduced), and who may be named as a reviewer (D1 - a real appointment, never a
+placeholder).

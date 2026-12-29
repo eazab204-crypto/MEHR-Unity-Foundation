@@ -20,6 +20,10 @@ scenarios, one headset. The architecture below exists to answer three questions 
    audited, diffed and validated in CI without opening the editor.
 6. **Capability is declared, not assumed.** A structure says whether it is static, interactive or
    manipulable, and the runtime reads that rather than guessing from the mesh.
+7. **The library is ours.** Owner decision D2: every shipped structure is original MEHR geometry,
+   authored against cited references. No third-party mesh is used as production geometry and none is
+   derived into one, and owner decision D3 keeps share-alike sources out of the library entirely. The
+   library therefore carries no licence obligation that could later force a rebuild.
 
 ## 2. Library layers
 
@@ -97,7 +101,9 @@ Residency manager    ──►  refcount per structure; unload reference before 
 
 ### 4.3 Packaging: Addressables
 
-**Decision (proposed):** Unity Addressables, with groups aligned to library layers, not to scenarios.
+**Decision (owner decision D7):** Unity Addressables, with groups aligned to library layers, not to
+scenarios. Package installation and implementation are deferred to Task 003, before the first
+production anatomical asset is created; the accepted Task 001 foundation is not modified for it now.
 
 | Group | Content | Packing rationale |
 | --- | --- | --- |
@@ -179,6 +185,120 @@ architecture can express a real operation. It is not modelled in this task. It d
 If the architecture cannot express that list without special cases, the architecture is wrong. It
 can: the list is a scenario set plus layer tags plus a dependency graph, with no new mechanism.
 
+### 6.4 Structure inventory for the first scenario (planning baseline)
+
+Owner decision D8 asks for a phased structure inventory and complexity classification, and for any
+effort estimate to be a separate proposal rather than a number smuggled into the architecture.
+
+**Provenance note, stated plainly:** the review refers to a previously documented 45-structure Open
+Appendectomy manifest. No such manifest exists in this repository or in the Task 001 documents - the
+Task 001 appendectomy references are prose in `docs/01` and in `docs/04`, not a structure list. The
+inventory below was therefore prepared for this correction pass, from the operation's anatomy, as the
+planning baseline D8 asks for. If a 45-structure manifest exists outside the repository, it should
+replace this list as the baseline and the difference reconciled; that is the owner's call, and it is
+listed as an open item in `07`.
+
+Complexity is graded for *production*, not for clinical difficulty:
+
+| Grade | Meaning |
+| --- | --- |
+| **C1** | simple surface or sheet: low risk, few landmarks |
+| **C2** | tubular or layered structure with a clear course |
+| **C3** | organ with attachments, hilum and variation to represent |
+| **C4** | small, variable, surgically decisive structure where the model must support interaction |
+
+Phases: **P0** shared wall and cavity (every abdominal scenario needs it), **P1** the appendiceal
+complex itself, **P2** supply and danger structures, **P3** context anatomy for orientation.
+
+<div style="page-break-before: always"></div>
+
+**P0 - abdominal wall and cavity (shared with every abdominal scenario)**
+
+| No. | Structure (working name) | Phase | Geometry | Evidence needed | Surgical capability | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Skin, right lower quadrant | P0 | C1 | T2 (layers), T3 (incision line) | incise, retract | - |
+| 2 | Subcutaneous fat (Camper's layer) | P0 | C1 | T2 | incise, retract | 1 |
+| 3 | Membranous layer (Scarpa's fascia) | P0 | C1 | T2 | incise | 2 |
+| 4 | External oblique aponeurosis | P0 | C2 | T2, T3 (split vs divide) | incise, split | 3 |
+| 5 | Internal oblique muscle | P0 | C2 | T2 | split, retract | 4 |
+| 6 | Transversus abdominis muscle | P0 | C2 | T2 | split, retract | 5 |
+| 7 | Transversalis fascia | P0 | C1 | T2 | incise | 6 |
+| 8 | Parietal peritoneum, right iliac fossa | P0 | C1 | T2 | incise, retract | 7 |
+| 9 | Greater omentum | P0 | C2 | T2 | retract, displace | 8 |
+| 10 | Small intestine loops (RLQ field) | P0 | C2 | T2 | retract | 8 |
+| 43 | Rectus abdominis, lateral border | P0 | C2 | T2 | retract (incision limit) | 4 |
+
+<div style="page-break-before: always"></div>
+
+**P1 - the appendiceal complex**
+
+| No. | Structure (working name) | Phase | Geometry | Evidence needed | Surgical capability | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11 | Terminal ileum | P1 | C2 | T2, T3 | identify, retract | 10 |
+| 12 | Ileal mesentery | P1 | C2 | T2 | retract | 11 |
+| 13 | Ascending colon | P1 | C3 | T2 | identify, retract | 10 |
+| 14 | Caecum | P1 | C3 | T2, T3 | identify, mobilise | 13 |
+| 15 | Ileocaecal junction | P1 | C2 | T2 | identify | 11, 14 |
+| 16 | Appendix, vermiform (canonical) | P1 | C4 | T1, T2, T3 | identify, mobilise, divide | 14 |
+| 17 | Appendix, retrocaecal variation | P1 | C4 | T2 (frequency) | identify, mobilise | 16 |
+| 18 | Appendix, pelvic variation | P1 | C4 | T2 (frequency) | identify, mobilise | 16 |
+| 19 | Mesoappendix | P1 | C3 | T2, T3 | divide, ligate | 16 |
+| 31 | Visceral peritoneum of the mesoappendix | P1 | C1 | T2 | incise | 19 |
+
+<div style="page-break-before: always"></div>
+
+**P2 - supply and danger structures**
+
+| No. | Structure (working name) | Phase | Geometry | Evidence needed | Surgical capability | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 | Appendicular artery | P2 | C2 | T2, T3 | identify, ligate | 19 |
+| 21 | Appendicular vein | P2 | C2 | T2 | identify, ligate | 19 |
+| 23 | Ileocolic artery | P2 | C2 | T2 | identify, preserve | 13 |
+| 24 | Ileocolic vein | P2 | C2 | T2 | identify, preserve | 13 |
+| 25 | Anterior caecal artery | P2 | C2 | T2 | identify | 23 |
+| 26 | Posterior caecal artery | P2 | C2 | T2 | identify | 23 |
+| 30 | Autonomic nerve fibres along the ileocolic pedicle | P2 | C2 | T2, T3 | preserve | 23 |
+| 32 | Right ureter | P2 | C2 | T2, T3 | preserve (danger) | 8 |
+| 33 | Right gonadal vessels | P2 | C2 | T2 | preserve (danger) | 8 |
+| 36 | Inferior epigastric vessels (medial to the field) | P2 | C2 | T2, T3 | preserve (danger) | 4 |
+| 37 | Lateral cutaneous nerve of the thigh | P2 | C2 | T2, T3 | preserve (danger) | 6 |
+| 38 | Ilioinguinal nerve | P2 | C2 | T2, T3 | preserve (danger) | 5 |
+
+<div style="page-break-before: always"></div>
+
+**P3 - context anatomy for orientation**
+
+| No. | Structure (working name) | Phase | Geometry | Evidence needed | Surgical capability | Depends on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 22 | Appendicular lymphatics and nodes | P3 | C2 | T2 | identify | 19 |
+| 27 | Superior mesenteric artery (context) | P3 | C2 | T2 | orientation only | - |
+| 28 | Superior mesenteric vein (context) | P3 | C2 | T2 | orientation only | - |
+| 29 | Right colic artery (context, variable) | P3 | C2 | T2 | orientation only | 23 |
+| 34 | External iliac artery and vein (context) | P3 | C2 | T2 | orientation only | 8 |
+| 35 | Deep circumflex iliac vessels | P3 | C2 | T2 | orientation only | 8 |
+| 39 | Genitofemoral nerve (context) | P3 | C2 | T2 | orientation only | 18 |
+| 40 | Psoas major | P3 | C3 | T2 | orientation, retract | 8 |
+| 41 | Iliacus and iliac fascia | P3 | C2 | T2 | orientation | 40 |
+| 42 | Retroperitoneal fat of the iliac fossa | P3 | C1 | T2 | retract | 8 |
+| 44 | Bladder dome (low field, context) | P3 | C3 | T2 | orientation only | 8 |
+| 45 | Pelvic brim peritoneum | P3 | C1 | T2 | orientation only | 8 |
+
+Reading the table:
+
+- **High priority** for the first scenario: rows 16-21 (the appendiceal complex and its supply) plus
+  rows 1-8 (the wall the incision crosses). Everything else is orientation, and orientation can ship
+  at LOD2 without weakening the teaching.
+- **The four C4 structures** (the appendix and its three variations) are where interaction cost lives;
+  they are the only rows that must be `T-manipulable` in the first release.
+- **Danger structures** (32, 33, 36, 37, 38) are `T-interactive` at most; they need to be visible and
+  identifiable, not cuttable.
+- **Sequence:** P0, then P1, then P2, then P3. P0 is shared with every future abdominal scenario, which
+  is why it comes first even though it is the least interesting to build.
+
+**No cost, duration or effort estimate is offered here.** D8 asks for any such estimate to be a
+separate planning proposal, and this task has no basis for one: it has never produced an anatomical
+asset, so any hour figure would be invented. The inventory is the input such a proposal would need.
+
 ## 7. Versioning and dependency tracking
 
 - Every structure record carries `revision` (monotonic integer) and `contentHash` (hash of the GLB
@@ -216,8 +336,9 @@ counting and label-based grouping that this architecture would otherwise have to
 it is a first-party Unity package that works with the pinned editor version.
 
 **Dependency to confirm:** Addressables is not installed in the accepted foundation. Adding it is a
-Task 003 action (one package, then the existing package step in CI verifies resolution). Task 002
-does not install it, because installing a package changes the accepted project and is out of scope.
+Task 003 action (one package, then the existing package step in CI verifies resolution). Task 002 does
+not install it, because installing a package changes the accepted project and is out of scope. D7
+makes that ordering explicit: Addressables lands before the first production asset, not after it.
 
 ## 10. What this document does not decide
 

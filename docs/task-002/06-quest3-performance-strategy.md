@@ -25,9 +25,13 @@ labelled proposal.
 
 | Refresh | Frame budget | Verdict for MEHR |
 | --- | --- | --- |
-| 72 Hz | 13.9 ms | **target**, most headroom for anatomical detail |
-| 90 Hz | 11.1 ms | optimisation goal once the first scenario profiles clean at 72 |
-| 120 Hz | 8.3 ms | not a target for anatomy-heavy scenes |
+| 72 Hz | 13.9 ms | **sustained acceptance target** (owner decision D4) |
+| 90 Hz | 11.1 ms | subsequent optimisation objective (D4), once the first scenario holds 72 on device |
+| 120 Hz | 8.3 ms | not an acceptance requirement (D4) |
+
+D4 also forbids the other half of the claim: no frame rate, draw-call count or memory figure in this
+document is a statement about MEHR on real hardware until it has been measured on a physical Quest 3.
+Everything numeric below is a proposal with a validation path, and that stays true after approval.
 
 The budget is shared by CPU (culling, animation, physics, script, submit) and GPU (shadows, opaque,
 transparent, post). A workable split for a surgical scene, proposed: **CPU 5.0 ms / GPU 8.0 ms** at
@@ -109,14 +113,31 @@ Inherited from Task 001 and extended for anatomy:
 
 Two tiers are proposed, because a headset that throttles must degrade predictably:
 
+Owner decision D5 fixes the order in which quality is given up, and it is not the obvious one. When
+performance degrades, MEHR reduces environment and optional effects first and **never silently
+downgrades the anatomy the trainee is learning from**:
+
+| Order | What is reduced | What is never reduced without a clinical decision |
+| --- | --- | --- |
+| 1 | environment detail: OR props, non-essential geometry, decorative textures | the focus structure |
+| 2 | non-essential lighting and shadows: shadow cascades, extra lights, baked-quality upgrades | clinically important danger structures |
+| 3 | bloom and optional post effects | the anatomical information a teaching objective depends on |
+| 4 | reference and context geometry detail (LOD2 substitution) | - |
+| 5 | only then, and only with a recorded clinical sign-off, anatomy LOD reduction | - |
+
 | Tier | Differences | Trigger |
 | --- | --- | --- |
-| **High** | LOD0 focus, subsurface on for mucosa and skin, bloom on | default when frame time is under target |
-| **Sustained** | LOD0 focus, subsurface off, bloom off, reference structures at LOD2 | entered when p95 frame time exceeds target for 30 s, or when the device reports thermal throttling |
+| **High** | LOD0 focus, subsurface on for mucosa and skin, bloom on, environment at full detail | default when frame time is under target |
+| **Sustained** | environment reduced, shadows and bloom off, reference structures at LOD2, **focus and danger structures keep LOD0 and their material quality** | entered when p95 frame time exceeds target for 30 s, or when the device reports thermal throttling |
 
-The tier switch is a runtime policy, not a re-authored asset: it changes which LODs and which shader
-keywords are active. Assets must therefore be authored so that both tiers look acceptable, which is a
-production requirement, not an afterthought.
+Two consequences that production must plan for. First, the environment has to be authored with a
+degradable version, because that is what gives way. Second, if the sustained tier cannot hold 72 Hz
+with the focus anatomy at full fidelity, that is a content problem to be solved by profiling and by
+reducing the scenario, not by quietly making the appendix coarser: D5 makes anatomy reduction a
+clinical decision, and the tier switch is not allowed to make it.
+
+The tier switch itself is a runtime policy, not a re-authored asset: it changes which LODs and which
+shader keywords are active, and which environment objects are resident.
 
 ## 6. Benchmark scenes and measurement protocol
 
@@ -170,8 +191,12 @@ Protocol for each scene:
 
 ## 10. Decisions this document needs from the owner
 
-1. **Target refresh rate**: 72 Hz as the floor (proposed) or 90 Hz as a requirement from the start.
-2. **Quality-tier policy**: whether the sustained tier may reduce anatomical detail (fewer LOD0
-   structures, subsurface off) or must preserve anatomy and cut environment quality instead.
-3. **Whether to buy or build the benchmark scenes** before the first real scenario, which costs time
-   but converts every proposed number here into a measured one.
+1. **Whether to build the benchmark scenes** before the first real scenario, which costs time but
+   converts every proposed number here into a measured one.
+2. **Which structures count as clinically important for the D5 protection list**, per scenario. The
+   appendectomy inventory in `02` section 6.4 proposes the focus complex plus the five danger
+   structures; the clinical reviewer confirms it.
+
+Settled by the owner and no longer open: the sustained acceptance target (D4 - 72 Hz, with 90 Hz as a
+later optimisation and 120 Hz not required) and the direction of quality degradation (D5 - environment
+and effects first, anatomy last and only with clinical sign-off).

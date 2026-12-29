@@ -24,18 +24,24 @@ MEHR uses four tiers. The tier decides what a source may be used for, not how au
 | **T1 - terminology** | Terminologia Anatomica, 2nd edition (FIPAT, 2019; approved by IFAA 2020) and its term lists | the canonical name, the Latin name, and the structure's place in the terminology hierarchy | geometry, dimensions, surgical relevance |
 | **T2 - systematic anatomy** | Gray's Anatomy (42nd ed.), Moore's Clinically Oriented Anatomy, Netter's Atlas, Thieme Atlas of Anatomy | structural description, relations, variation frequency, dimensions within cited ranges | operative detail; individual case anatomy |
 | **T3 - surgical** | operative texts and peer-reviewed surgical literature, specialty atlases | surgical relevance, approach, planes, danger zones, exposure sequence | fine detail outside the operative field |
-| **T4 - geometry reference** | openly licensed 3D datasets (BodyParts3D, Z-Anatomy, Visible Human-derived surfaces) | a starting point for shape, proportion and topology | anatomy as such; T4 never overrides T1-T3, and its licence decides whether it may be used at all |
+| **T4 - visual reference only** | openly licensed 3D datasets (BodyParts3D, Z-Anatomy, Visible Human-derived surfaces) | nothing about production geometry; they may be looked at to understand proportion, and no vertex from them enters a shipped asset (owner decision D2) | anatomy as such; and, since D2, not even shape: MEHR geometry is authored originally |
 
 **Copyright discipline.** T2 and T3 works are copyrighted. They are read as references and cited;
 their illustrations are never traced, scanned or re-used as a modelling source without a written
 licence. A structure's record names the reference used; it does not embed the reference's artwork.
 
-T4 datasets are used only after the licence review in `05-clinical-validation-and-provenance.md`
-passes. Two facts that shape that review, both checked at source: BodyParts3D's downloadable data is
-published under **CC BY 4.0** by the LSDB Archive (license page last updated 2025-02-27, with the
-attribution string supplied there), while Z-Anatomy is **CC BY-SA 4.0** and is itself derived from
-BodyParts3D, so a Z-Anatomy-derived mesh carries share-alike obligations that BodyParts3D alone does
-not.
+**Owner decisions D2 and D3 settle the geometry question outright.** All shipped anatomical
+geometry is produced originally by MEHR. No third-party anatomical mesh is used as production
+geometry, and no shipped geometry is derived from a third-party mesh dataset. Share-alike sources
+(CC BY-SA and equivalents) are therefore not introduced into the library at all. Third-party 3D
+datasets remain useful only as visual references, and the provenance register in `05` still records
+every third-party dependency explicitly rather than letting one in silently.
+
+Two facts behind that decision, both checked at source and worth keeping: BodyParts3D's downloadable
+data is published under **CC BY 4.0** by the LSDB Archive (license page last updated 2025-02-27, with
+the attribution string supplied there), while Z-Anatomy is **CC BY-SA 4.0** and is itself derived from
+BodyParts3D. The licences are workable on their own terms; the decision is that MEHR's library should
+not depend on anyone else's meshes at all.
 
 ## 2. Verification of a structure
 
@@ -50,6 +56,12 @@ naming its source, reviewer and date.
 
 A structure that fails any of the three stays `Unverified` or `StructurallyValidated`, and the build
 reports it as such.
+
+**Owner decision D1:** the named anatomist and surgeon are appointed separately, before the relevant
+clinical review gates. No reviewer name is invented here, and no asset may claim anatomical or
+clinical approval until a real named person has signed it. Development and technical validation
+proceed without them, which is why the status ladder has a level - `StructurallyValidated` - that a
+run can reach on its own.
 
 ## 3. Terminology
 
@@ -105,8 +117,39 @@ Spatial correctness is checked at three levels, cheapest first.
    anterior to*, *passes between*, *supplies*. This is the check that catches a model that is
    dimensionally right and anatomically backwards.
 
-Orientation is validated against MEHR-CS-1 only: **+X patient right, +Y anterior, +Z superior, right
-handed, metres, identity root rotation** in Unity. No asset carries its own convention.
+Orientation is validated against MEHR-CS-1 only: **+X patient right, +Y anterior, +Z superior,
+metres, identity root rotation** in Unity, which is a left-handed, Y-up engine. No asset carries its
+own convention.
+
+### 6.1 The two frames, and why both exist
+
+Two different frames appear in this project, and confusing them is the single easiest way to ship
+mirrored anatomy. Task 001 defines both; this table restates them so no document has to be read twice.
+
+| Frame | +X | +Y | +Z | Handedness | Where it is authoritative |
+| --- | --- | --- | --- | --- | --- |
+| **Interchange frame** (Blender source, and the glTF file on disk) | patient **left** | superior | anterior | right-handed | the GLB, and the Blender file it came from |
+| **Canonical frame, MEHR-CS-1** (Unity world, after the import correction) | patient **right** | anterior | superior | left-handed (Unity's own) | every asset inside the Unity project |
+
+The mapping between them is fixed by Task 001 and is not re-decided per asset:
+`(x, y, z)_glTF = (x, z, -y)_Blender` at export, then a measured import correction. The correction is
+computed from the six axis markers, not assumed, because glTF importers disagree about the handedness
+fix. In the accepted foundation the correction measures as the quaternion `(0.7071, 0, 0, 0.7071)`,
+and the six markers land exactly on their MEHR-CS-1 positions:
+
+| Marker | In the GLB (interchange frame) | After the correction (MEHR-CS-1) |
+| --- | --- | --- |
+| superior | `(0.000, 0.600, 0.000)` | `(0.000, 0.000, 0.600)` |
+| inferior | `(0.000, -0.300, 0.000)` | `(0.000, 0.000, -0.300)` |
+| anterior | `(0.000, 0.000, -0.400)` | `(0.000, 0.400, 0.000)` |
+| posterior | `(0.000, 0.000, 0.200)` | `(0.000, -0.200, 0.000)` |
+| patient right | `(0.350, 0.000, 0.000)` | `(0.350, 0.000, 0.000)` |
+| patient left | `(-0.450, 0.000, 0.000)` | `(-0.450, 0.000, 0.000)` |
+
+Measured in CI on the accepted foundation (`ci-out/axis-validation.tsv`, run 51860433745); the
+corrected column is the one every Task 002 standard refers to. A reader who takes the interchange
+frame for the canonical frame will get superior and anterior swapped, which is exactly the error this
+table exists to prevent.
 
 ## 7. Conflicting references
 
@@ -146,9 +189,11 @@ implement cutting.
 ## 9. Scale and coordinate convention
 
 - **Units:** metres everywhere. One Unity unit = one metre. No centimetre assets, no scaled roots.
-- **Blender source:** metres, Z-up, exported with the mapping `(x, y, z)_glTF = (x, z, -y)_Blender`,
+- **Blender source:** metres, Z-up, in the interchange frame of section 6.1 (`+X` patient left,
+  `+Y` superior, `+Z` anterior), exported with the mapping `(x, y, z)_glTF = (x, z, -y)_Blender`,
   which Task 001 measured and verified.
-- **Unity:** MEHR-CS-1, RAS (+X right, +Y anterior, +Z superior), identity root rotation, scale 1.
+- **Unity:** MEHR-CS-1, RAS expressed in Unity's left-handed Y-up world (+X patient right, +Y
+  anterior, +Z superior), identity root rotation, scale 1, after the measured import correction.
 - **Scale sanity:** a structure's bounding box is compared at import against the cited dimension
   range, which is how a 10x or 100x error is caught, not by eye.
 - **Validation instrument:** the Task 001 axis test asset (six markers, verified in glTF space and

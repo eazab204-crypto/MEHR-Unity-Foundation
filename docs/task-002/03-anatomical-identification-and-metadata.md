@@ -19,6 +19,11 @@ Three kinds of identifier, with three different jobs:
 The MEHR identifier is the only key the system depends on. External mappings are attributes: if FMA
 reorganises a class, our identifier does not move, the mapping is updated and the change is recorded.
 
+The record also states where the geometry came from. Under owner decision D2 every shipped structure
+carries `geometryOrigin: "MEHR-original"`; no third-party mesh is used as production geometry and none
+is derived into one. Under D3 no share-alike source enters the library. A record that cannot state
+both plainly is not ready for review.
+
 **Rule: no external identifier is ever typed from memory.** FMA classes are taken from the published
 FMA release files, TA2 terms from the FIPAT terminology record, Uberon classes from the ontology
 release. A mapping entered without its source release and date fails review.
@@ -88,6 +93,8 @@ the Unity ScriptableObject is generated from it, so there is one source of truth
 ```json
 {
   "schemaVersion": 2,
+  "exampleOnly": true,
+  "exampleNote": "Illustrative record. Every measurement is null: MEHR holds no appendix measurements, and Task 001 records appendix diameter and wall thickness as missing evidence. Do not read any number here as an anatomical value.",
   "anatomicalId": "MEHR-GI-ABD-APPENDIX-00",
   "revision": 1,
   "contentHash": "<sha256 of the GLB set at this revision>",
@@ -121,13 +128,14 @@ the Unity ScriptableObject is generated from it, so there is one source of truth
   ],
 
   "dimensions": {
-    "lengthMm": { "value": 80, "range": [50, 120], "source": "T2" },
-    "diameterMm": { "value": 7, "range": [5, 10], "source": "T2" }
+    "lengthMm": { "value": null, "range": null, "source": null, "status": "TBD - no cited measurement recorded" },
+    "diameterMm": { "value": null, "range": null, "source": null, "status": "TBD - Task 001 records appendix diameter as missing evidence" },
+    "wallThicknessMm": { "value": null, "range": null, "source": null, "status": "TBD - Task 001 records appendix wall thickness as missing evidence" }
   },
 
   "landmarks": [
-    { "name": "base", "frame": "MEHR-GI-ABD-CAECUM-00", "position": [0.0, 0.0, 0.0], "toleranceMm": 5 },
-    { "name": "tip", "frame": "self", "position": [0.0, 0.0, -0.08], "toleranceMm": 10 }
+    { "name": "base", "frame": "MEHR-GI-ABD-CAECUM-00", "position": null, "toleranceMm": null },
+    { "name": "tip", "frame": "self", "position": null, "toleranceMm": null }
   ],
 
   "criticality": {
@@ -170,16 +178,18 @@ the Unity ScriptableObject is generated from it, so there is one source of truth
       "shareAlike": false
     },
     {
-      "tier": "T4",
-      "provider": "BodyParts3D",
-      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
-      "licence": "CC BY 4.0",
-      "attribution": "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution 4.0 International",
+      "tier": "T3",
+      "provider": "operative technique literature",
+      "title": "<title as cited>",
+      "edition": "<edition or volume>",
+      "page": "<page>",
       "retrievedOn": "2026-12-29",
-      "allowsCommercialUse": true,
+      "licence": "reference-only",
+      "allowsCommercialUse": false,
       "shareAlike": false
     }
   ],
+  "geometryOrigin": "MEHR-original",
 
   "validation": {
     "status": "Unverified",
@@ -198,6 +208,12 @@ that does not exist, deliberately: Task 002 defines the shape of the record, not
 record that claims a triangle count it never measured would be exactly the kind of fabrication this
 project forbids.
 
+The measurements are `null` for the same reason, and one step further. An earlier draft of this
+document carried illustrative values - an 80 mm length, a 7 mm diameter, a 5-10 mm range - which is
+exactly the failure mode a reviewer cannot see: plausible numbers in a schema example become "the
+appendix is 7 mm" three documents later. Task 001 already records appendix diameter and wall
+thickness as missing evidence, so this record says `TBD` and means it.
+
 ### 4.1 Field rules that matter
 
 | Field | Rule |
@@ -205,10 +221,11 @@ project forbids.
 | `revision` | increments on any change to the record or its geometry; a geometry break increments it by more than one and flags dependants |
 | `contentHash` | computed from the GLB files, never entered by hand; `null` until geometry exists |
 | `fmaStatus` | one of `mapped`, `partially-mapped`, `unmapped`, each with a reason in `notes` |
-| `dimensions[].range` | must cite its source; a dimension without a cited range fails review |
+| `dimensions[].range` | must cite its source; a dimension without a cited range fails review, and `null` is the correct value until one exists |
+| `geometryOrigin` | `MEHR-original` for every shipped structure (owner decision D2). Any other value fails the licence gate |
 | `landmarks[].toleranceMm` | set by the reviewer, not the modeller |
 | `capability.tier` | `T-static` unless a scenario needs otherwise; upgrading a tier is a production decision with a cost |
-| `sources[]` | at least one T1/T2 reference; at least one licensed source if any T4 geometry contributed |
+| `sources[]` | at least one T1/T2 reference. No T4 dataset appears as a geometry source, because none contributes geometry (D2) |
 | `validation.status` | only a named reviewer raises it (see `05`) |
 
 ## 5. Registry and storage
@@ -254,7 +271,7 @@ These run on every pull request that touches `Anatomy/` and are cheap:
 | Referential integrity | a `parentAnatomicalId`, relation target or assembly member does not exist |
 | Cycle check | `part-of` or assembly `requires` forms a cycle |
 | Tier coherence | `T-manipulable` without an interaction mesh or without declared states |
-| Source completeness | no T1/T2 source, or a T4 source without licence fields |
+| Source completeness | no T1/T2 source, or a T4 dataset recorded as a geometry source rather than a visual reference |
 | Licence gate | a structure whose sources do not all allow commercial use, in a release branch |
 | Index freshness | `index.json` does not match the records |
 | Hash coherence | `contentHash` does not match the GLB files present |

@@ -2,8 +2,9 @@
 
 **Anatomical production standards and master anatomy library architecture**
 
-Status: **DESIGN AND SPECIFICATION - PENDING OWNER APPROVAL**
-Package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696` (the commit that added these seven documents; the line recording it here is the next commit)
+Status: **CONDITIONAL DESIGN APPROVAL - CORRECTIONS APPLIED - PENDING FINAL OWNER REVIEW**
+First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
+Correction commit: `__CORRECTION_COMMIT__` (this document records it in the follow-up commit that fills this line)
 Repository: `eazab204-crypto/MEHR-Unity-Foundation`, branch `task-002-anatomy-standards`
 Foundation it builds on: Task 001, accepted and merged to `main` at `1fd9f22`
 
@@ -18,8 +19,8 @@ the deliverable, not a shortfall.
 What the package establishes:
 
 - **A reference hierarchy** that decides what may establish anatomy (TA2 terminology, systematic
-  anatomy, surgical literature) and what may only suggest shape (open 3D datasets), with a rule that
-  a model is never evidence.
+  anatomy, surgical literature) and what is only a visual reference (open 3D datasets, which under the
+  owner's decision D2 contribute no geometry at all), with a rule that a model is never evidence.
 - **A production standard** covering geometry, topology, scale, MEHR-CS-1, materials, LODs and
   interaction meshes, with an enumerated material taxonomy and an explicit statement of what the
   standard refuses to fix without measurement.
@@ -36,6 +37,10 @@ What the package establishes:
 - **A performance framework** that derives Quest 3 budgets from the frame arithmetic and from
   benchmark scenes, with every current number labelled as a proposal.
 
+The owner's design review returned conditional approval with eight decisions and three mandatory
+corrections. All eleven are applied in this revision and recorded in section 4.1 and sections 6.1-6.3;
+the corrections changed two factual errors and one over-strict prohibition, and nothing else.
+
 The two things this task deliberately does not do are the two most tempting: it does not produce a
 sample anatomical asset, and it does not install the packages the architecture will need. Both belong
 to Task 003, and both would have changed an accepted foundation before the owner approved the design.
@@ -44,8 +49,9 @@ to Task 003, and both would have changed an accepted foundation before the owner
 
 | Change | Where |
 | --- | --- |
-| Seven documents | `docs/task-002/01` ... `docs/task-002/07` |
-| Nothing else | no source, no scene, no package manifest, no workflow change |
+| Seven documents, first package | `docs/task-002/01` ... `docs/task-002/07`, commit `6a34e7a` |
+| Seven documents, owner-review corrections | the same seven files, commit `__CORRECTION_COMMIT__` |
+| Nothing else | no source, no scene, no package manifest, no workflow change, no Task 001 file touched |
 
 **Why `docs/task-002/` rather than `docs/01-...` as the specification's section 10 lists them:** the
 foundation already occupies `docs/01` through `docs/07` with the accepted Task 001 documents, and
@@ -60,7 +66,7 @@ existing link to the Task 001 docs, so it is a decision for the owner, not for m
 
 ## 3. Deliverables
 
-| # | Required file | Delivered as | Contents |
+| No. | Required file | Delivered as | Contents |
 | --- | --- | --- | --- |
 | 1 | `01-anatomical-production-standards.md` | `docs/task-002/01-anatomical-production-standards.md` | reference hierarchy, verification, terminology, variation, prioritisation, spatial validation, conflict resolution, geometry and topology, scale and coordinates, materials, LOD |
 | 2 | `02-master-anatomy-library-architecture.md` | `docs/task-002/02-...` | library layers, depth layers and progressive reveal, dependency-aware loading, Addressables packaging, residency, surgical readiness tiers, the appendectomy as an architectural test, versioning, failure modes |
@@ -70,22 +76,45 @@ existing link to the Task 001 docs, so it is a decision for the owner, not for m
 | 6 | `06-quest3-performance-strategy.md` | `docs/task-002/06-...` | device facts, frame arithmetic, budget derivation method, proposed budgets, rendering levers, quality tiers, benchmark scenes, measurement protocol, risks |
 | 7 | `07-task-002-technical-report.md` | `docs/task-002/07-...` | this report |
 
-## 4. Key decisions and rationale
+## 4. Key architecture decisions and rationale
 
-| # | Decision | Rationale | Alternative rejected |
+Two numbering schemes appear in this report and they are not interchangeable: **A1-A12** are the
+architecture decisions this package makes, **D1-D8** in section 4.1 are the owner's decisions from the
+design review.
+
+| No. | Decision | Rationale | Alternative rejected |
 | --- | --- | --- | --- |
-| D1 | MEHR identifier is the only primary key; TA2, FMA and Uberon are mappings | our identifiers must survive ontology reorganisations; a mapping is correctable, a primary key is not | using FMA class IDs as primary keys - would make the library hostage to an external ontology |
-| D2 | Metadata of record is JSON in the repository, with the Unity ScriptableObject generated from it | diffable, reviewable in a pull request, tool-independent, survives a change of editor or engine | a database (operational dependency for hundreds of records); a ScriptableObject as source (binary, merge-hostile) |
-| D3 | glTF `extras` is redundancy, never authority | importer behaviour for untyped extras varies by version; a metadata system depending on it breaks silently | storing metadata only in `extras` |
-| D4 | Addressables, grouped by anatomical system, not by scenario | the catalogue, dependency resolution and reference counting already exist; system grouping avoids duplicating shared anatomy across scenarios | additive scenes, raw AssetBundles, Resources, group-per-scenario |
-| D5 | One structure = one GLB per LOD, never merged at source | isolation, licensing, selective loading and review all operate per structure; merging is reversible only if it happens at build time | merged system meshes for draw-call savings - irreversible and unreviewable |
-| D6 | Capability tiers (`T-static`, `T-interactive`, `T-manipulable`) declared per structure | most anatomy is looked at, not cut; declaring the tier prevents paying simulation cost for content that will never be touched | assuming every structure is manipulable |
-| D7 | Depth layers are explicit (`D0`-`D4`) with reveal as a visibility policy | an operation is a sequence of layers; making layers data lets reveal order be authored without new code per scenario | modelling reveal order into scenes |
-| D8 | Interaction meshes are separate from render meshes | a dense visual mesh is a bad collision and cutting surface; separating them keeps both honest | cutting the render mesh directly |
-| D9 | The licensing register stores the licence text and retrieval date per source | licences change: BodyParts3D's downloadable data is CC BY 4.0 today while its older site content was CC BY-SA 2.1 JP | remembering a licence name per provider |
-| D10 | Performance numbers are proposals until benchmark scenes B2/B3 are measured | Task 001's rule: no number is a measurement of content that does not exist | publishing polygon caps now and calling them standards |
-| D11 | The CI anatomy job is additive and path-filtered | it must not destabilise the accepted foundation pipeline | modifying the existing jobs |
-| D12 | No package installation, no sample asset, no scene in this task | the foundation is accepted; design approval comes before implementation | installing Addressables now, "because we will need it" |
+| A1 | MEHR identifier is the only primary key; TA2, FMA and Uberon are mappings | our identifiers must survive ontology reorganisations; a mapping is correctable, a primary key is not | using FMA class IDs as primary keys - would make the library hostage to an external ontology |
+| A2 | Metadata of record is JSON in the repository, with the Unity ScriptableObject generated from it | diffable, reviewable in a pull request, tool-independent, survives a change of editor or engine | a database (operational dependency for hundreds of records); a ScriptableObject as source (binary, merge-hostile) |
+| A3 | glTF `extras` is redundancy, never authority | importer behaviour for untyped extras varies by version; a metadata system depending on it breaks silently | storing metadata only in `extras` |
+| A4 | Addressables, grouped by anatomical system, not by scenario | the catalogue, dependency resolution and reference counting already exist; system grouping avoids duplicating shared anatomy across scenarios | additive scenes, raw AssetBundles, Resources, group-per-scenario |
+| A5 | One structure = one GLB per LOD, never merged at source | isolation, licensing, selective loading and review all operate per structure; merging is reversible only if it happens at build time | merged system meshes for draw-call savings - irreversible and unreviewable |
+| A6 | Capability tiers (`T-static`, `T-interactive`, `T-manipulable`) declared per structure | most anatomy is looked at, not cut; declaring the tier prevents paying simulation cost for content that will never be touched | assuming every structure is manipulable |
+| A7 | Depth layers are explicit (`D0`-`D4`) with reveal as a visibility policy | an operation is a sequence of layers; making layers data lets reveal order be authored without new code per scenario | modelling reveal order into scenes |
+| A8 | Interaction meshes are separate from render meshes | a dense visual mesh is a bad collision and cutting surface; separating them keeps both honest | cutting the render mesh directly |
+| A9 | The licensing register stores the licence text and retrieval date per source | licences change: BodyParts3D's downloadable data is CC BY 4.0 today while its older site content was CC BY-SA 2.1 JP | remembering a licence name per provider |
+| A10 | Performance numbers are proposals until benchmark scenes B2/B3 are measured | Task 001's rule: no number is a measurement of content that does not exist | publishing polygon caps now and calling them standards |
+| A11 | The CI anatomy job is additive and path-filtered | it must not destabilise the accepted foundation pipeline | modifying the existing jobs |
+| A12 | No package installation, no sample asset, no scene in this task | the foundation is accepted; design approval comes before implementation | installing Addressables now, "because we will need it" |
+
+## 4.1 Owner decisions recorded (D1-D8)
+
+The owner's design review issued eight decisions. Each is recorded in the documents that act on it, in
+the owner's own terms.
+
+| No. | Decision | Recorded in |
+| --- | --- | --- |
+| **D1** | Named clinical reviewers are appointed separately before the clinical gates; no reviewer name is invented, and development proceeds without falsely claiming approval | `01` section 2, `05` sections 1 and 9 |
+| **D2** | Original MEHR geometry only: no third-party mesh as production geometry, no shipped geometry derived from one; textbooks and licensed references may be consulted as evidence | `01` section 1, `02` principle 7, `03` section 1 and the `geometryOrigin` field, `04` section 9 |
+| **D3** | No share-alike-derived geometry in the production library; the provenance register stays and third-party dependencies are reviewed explicitly | `01` section 1, `05` section 6.1 |
+| **D4** | 72 Hz sustained acceptance target, 90 Hz a later optimisation, 120 Hz not an acceptance requirement; no device performance claimed until measured on physical Quest 3 hardware | `06` sections 1 and 2 |
+| **D5** | Preserve clinically important anatomical detail across tiers: give up environment, lighting, post effects and reference detail first, never the focus structure or danger structures without a clinical decision | `06` section 5.1 |
+| **D6** | Keep Task 002 under `docs/task-002/`; do not move or rename the accepted Task 001 documents | section 3 of this report |
+| **D7** | Addressables is the proposed loading architecture; installation and implementation deferred to Task 003, before the first production asset, without modifying the accepted foundation now | `02` sections 4.3 and 9 |
+| **D8** | No invented budget, duration or effort figure; use the appendectomy structure inventory as the planning baseline, and treat any estimate as a separate proposal | `02` section 6.4 |
+
+D6 confirms the layout deviation this report already declared in section 2: the seven required filenames
+live under `docs/task-002/`, and the Task 001 documents keep their paths and their links.
 
 ## 5. Alternatives considered at the architecture level
 
@@ -94,7 +123,7 @@ existing link to the Task 001 docs, so it is a decision for the owner, not for m
 | **One big anatomy prefab per region** | fastest to a demo, fatal to selective loading, duplication and review granularity |
 | **Anatomy authored directly in Unity** | loses Blender's modelling and the reproducible headless export the foundation already proves |
 | **Runtime procedural anatomy** | no reference to verify against, so no path to clinical review; contradicts the evidence rules of `01` |
-| **A commercial anatomy library as the base** | viable and fast, but its licence and its mesh topology decide the architecture for us; if it is ever considered, it enters through the provenance register first |
+| **A commercial anatomy library as the base** | viable and fast, but its licence and its mesh topology decide the architecture for us. Closed by owner decision D2: production geometry is MEHR-original, so no third-party mesh library can be the base |
 | **Per-scenario asset bundles** | duplicates shared structures and guarantees divergence between scenarios |
 | **No formal metadata, names only** | makes validation, licensing and selective loading unenforceable; every later feature would re-derive metadata by parsing names |
 
@@ -116,6 +145,86 @@ existing link to the Task 001 docs, so it is a decision for the owner, not for m
 
 No Task 001 file was modified, moved or deleted by this task.
 
+### 6.1 Coordinate-system consistency verification (correction C1)
+
+The review raised a blocking concern: that Task 001 defines +Y as superior, +Z as anterior and -X as
+patient right, while Task 002 states a different mapping and still claims MEHR-CS-1 is reused. The
+concern is real, and it resolves to two different frames rather than two different systems.
+
+Evidence inspected, in this order:
+
+| Source | What it says |
+| --- | --- |
+| `docs/01-canonical-coordinate-system.md` section 1 (Task 001, accepted) | canonical frame: patient right `+X`, anterior `+Y`, superior `+Z`, "the RAS convention expressed in Unity's left-handed, Y-up world" |
+| `docs/01-canonical-coordinate-system.md` section 6 (Task 001, accepted) | interchange frame: Blender source superior `+Z`, anterior `+Y`, patient left `+X`; after glTF export `+X` patient left, `+Y` superior, `+Z` anterior |
+| `Assets/MEHR/Scripts/Runtime/Coordinates/MehrCoordinateSystem.cs` (foundation code) | `PatientRight = (1,0,0)`, `PatientAnterior = (0,1,0)`, `PatientSuperior = (0,0,1)`, root rotation identity |
+| `ci-out/axis-validation.tsv`, run 51860433745 (foundation CI output) | after correction: superior `(0,0,0.600)`, anterior `(0,0.400,0)`, right `(0.350,0,0)`, left `(-0.450,0,0)`, all angle errors 0.000 deg |
+| `ci-out/axis-correction.txt`, same run | import correction quaternion `(0.7071, 0, 0, 0.7071)`, raw frame determinant 1.000000 |
+
+Conclusion: the mapping the review quotes (+Y superior, +Z anterior, -X right, +X left) is the
+**interchange frame** - the Blender source and the glTF file - exactly as Task 001 section 6 defines it.
+The **canonical frame** Task 002 refers to is what the same Task 001 document defines in section 1 and
+what the code and the CI output measure: `+X` patient right, `+Y` anterior, `+Z` superior, after the
+import correction. Both statements are in the accepted Task 001 specification; they describe different
+frames, and Task 002 was using the canonical one throughout.
+
+So MEHR-CS-1 is not redefined, and the Blender-to-glTF conversion verified in Task 001 is preserved
+unchanged. What this pass fixed:
+
+| Correction | File | Lines | What changed |
+| --- | --- | --- | --- |
+| C1-a | `01-anatomical-production-standards.md` | 121 | the canonical frame was described as "right handed"; Unity is left-handed. Corrected. |
+| C1-b | `01-anatomical-production-standards.md` | 124-152 | new section 6.1 states both frames side by side, with the measured six-marker table and the correction quaternion, so the interchange frame cannot be mistaken for the canonical one again |
+| C1-c | `01-anatomical-production-standards.md` | 195-197 | the scale section now names the interchange frame for Blender and the corrected canonical frame for Unity |
+
+If the owner's intent is that MEHR-CS-1 itself should be the interchange frame - `+Y` superior, `+Z`
+anterior, patient left on `+X` - that is a change to the accepted Task 001 convention, and it would mean
+changing `MehrCoordinateSystem.cs`, the axis test asset, the validation expectations and the Task 001
+documents together. That is a Task 001 change, not a Task 002 correction, and this pass did not make it.
+It is listed in section 8 for an explicit decision.
+
+### 6.2 Correction C2 - original geometry production strategy
+
+The review caught a real inconsistency: Task 001 records the owner's decision that MEHR produces its
+patient anatomy originally, while an earlier draft of `04` prohibited procedural and AI-generated
+geometry outright. Those are not the same statement, and the prohibition was stricter than the accepted
+decision.
+
+`04` section 9 now states the policy the owner actually set, in four clauses:
+
+1. Original MEHR geometry is mandatory; no third-party mesh is production geometry and none is derived
+   into one (D2).
+2. Procedural or computational generation is permitted only where the output is supported by traceable
+   anatomical evidence, by deterministic source code a reviewer can read and re-run, and by human
+   anatomical review.
+3. AI-generated geometry is never treated as anatomically correct because it looks plausible; it enters
+   review as an unverified proposal like any other mesh.
+4. The acceptance standard does not change with the tool: evidence-based anatomical review decides.
+
+The blanket prohibition is gone, and the original-geometry decision it was standing in for is now stated
+in its own terms. The pipeline mechanics in `04` sections 1-8 are unchanged.
+
+### 6.3 Correction C3 - appendix metadata example
+
+`03` carried an illustrative Appendix record with an 80 mm length, a 7 mm diameter and a 5-10 mm range.
+Those numbers were synthetic, and synthetic numbers in a schema example become "the appendix is 7 mm" in
+the next document - which is exactly the failure the project's evidence rules exist to prevent. Task 001
+already records appendix diameter and wall thickness as missing evidence.
+
+Changed in `03`:
+
+| Field | Before | After |
+| --- | --- | --- |
+| `lengthMm`, `diameterMm` | synthetic values and ranges attributed to "T2" | `null`, with `status: "TBD - no cited measurement recorded"` |
+| `wallThicknessMm` | absent | added as `null` with `status: "TBD - Task 001 records appendix wall thickness as missing evidence"` |
+| `landmarks[].position`, `toleranceMm` | synthetic coordinates and tolerances | `null` |
+| record header | none | `exampleOnly: true` and an `exampleNote` saying no number in the record is an anatomical value |
+| `sources[]` | included a BodyParts3D entry | replaced by a T3 operative-literature entry; no third-party dataset appears as a geometry source, per D2 |
+| `geometryOrigin` | absent | added, `MEHR-original` (D2) |
+
+The record still shows the shape of every field, which is what an example is for. It no longer asserts a
+single measurement, because MEHR has none.
+
 ## 7. Risks
 
 | Risk | Severity | Mitigation |
@@ -129,27 +238,32 @@ No Task 001 file was modified, moved or deleted by this task.
 | Per-structure assets multiply draw calls | medium | class materials plus SRP Batcher; draw-call ceiling per scenario; measured at B2 |
 | Textbooks are copyrighted and cannot be traced | medium | `01` section 1 forbids derivation from illustrations without a written licence |
 
-## 8. Unresolved decisions requiring owner approval
+## 8. Decisions still open
 
-1. **Named clinical reviewers.** Who the anatomist and surgeon are, and whether they agree to be named
-   in the record. Without them, no asset can pass `AnatomicallyReviewed`.
-2. **Third-party geometry policy.** Whether production anatomy is authored originally (cleaner
-   licence, slower) or derived from open datasets such as BodyParts3D (faster, with attribution and,
-   for Z-Anatomy, share-alike obligations).
-3. **Share-alike acceptance.** Whether MEHR will accept any share-alike source, given that it obliges
-   the derivative library to be licensed the same way.
-4. **Target refresh rate.** 72 Hz floor (proposed) or 90 Hz requirement.
-5. **Quality-tier policy.** Whether the sustained tier may reduce anatomical detail or must cut
-   environment quality instead.
-6. **Documentation layout.** Whether to keep Task 002 under `docs/task-002/` (proposed) or restructure
-   Task 001 into `docs/task-001/` and put Task 002 at the literal paths in the specification.
-7. **Addressables adoption timing.** Task 003, as proposed, or later with a hand-rolled loader.
-8. **Budget for original modelling.** The standards assume original production; the number of
-   structures a first release needs is a product decision this task cannot make.
+Eight decisions were open in the first package. Six are now settled by the owner's review (D2, D3, D4,
+D5, D6, D7) and recorded in section 4.1. What remains open:
+
+1. **The appointment date for the named reviewers** (D1 settles that they are real people, appointed
+   before the clinical gates; not who or when). Until then the ladder stops at `StructurallyValidated`
+   and the product says so.
+2. **The coordinate frame question of section 6.1.** If the owner intends MEHR-CS-1 to be the
+   interchange frame (`+Y` superior, `+Z` anterior, patient left on `+X`) rather than the canonical
+   frame the foundation implements, that is a Task 001 change and needs its own decision. This package
+   leaves the accepted convention untouched.
+3. **The 45-structure Open Appendectomy manifest.** The review refers to a previously documented
+   manifest of that size; it is not in the repository or in the Task 001 documents. `02` section 6.4
+   carries a 45-row inventory prepared for this pass as the D8 planning baseline. If the documented
+   manifest exists elsewhere, it should replace that list and the difference be reconciled.
+4. **Which structures the D5 protection list covers per scenario.** `02` section 6.4 proposes the focus
+   complex plus five danger structures; the clinical reviewer confirms it when appointed.
+5. **Whether benchmark scenes are built before the first real scenario.** That converts every proposed
+   number in `06` into a measured one, at the cost of some schedule.
+6. **A cost, duration or effort estimate for original modelling.** D8 requires it to be a separate
+   planning proposal; this package offers none, and would be inventing numbers if it did.
 
 ## 9. Acceptance criteria checklist (specification section 13)
 
-| # | Criterion | Status |
+| No. | Criterion | Status |
 | --- | --- | --- |
 | 1 | All required documentation exists and is internally consistent | **met** - seven documents, cross-referenced, one vocabulary throughout |
 | 2 | Anatomical identification and metadata conventions explicitly defined | **met** - `03`, with grammar, mapping strategy, schema v2 and CI rules |
@@ -162,8 +276,32 @@ No Task 001 file was modified, moved or deleted by this task.
 | 9 | Architecture compatible with the accepted Task 001 foundation | **met** - section 6 of this report; no Task 001 file modified |
 | 10 | Major risks, trade-offs and unresolved decisions reported | **met** - sections 5, 7 and 8 of this report |
 
-**I am not marking this task CLOSED or ACCEPTED.** That is the owner's decision, as the specification
-requires.
+### 9.1 Owner-review deliverables (review section D)
+
+| No. | Deliverable | Status |
+| --- | --- | --- |
+| 1 | Updated seven-document package | **PASS** - all seven updated in the correction commit |
+| 2 | Updated technical report listing all eight owner decisions | **PASS** - section 4.1 |
+| 3 | Explicit coordinate-system consistency verification against Task 001 | **PASS** - section 6.1, with five evidence sources, the measured marker table, the three files and lines corrected, and the frame question raised for decision |
+| 4 | Confirmation that the original geometry policy is preserved | **PASS** - section 6.2 and `04` section 9; D2 and D3 recorded in `01`, `02`, `03`, `05` |
+| 5 | Confirmation that unsupported Appendix measurements were removed or marked | **PASS** - section 6.3; every measurement in the example is `null` with a `TBD` status, and the record carries `exampleOnly: true` |
+| 6 | Updated branch diff against `main` | **PASS** - in the delivery message and in section 2 |
+| 7 | Commit hash and changed-file list | **PASS** - `__CORRECTION_COMMIT__`, seven files |
+| 8 | Acceptance checklist with each correction PASS or NOT PASS | **PASS** - this table and 9.2 |
+
+### 9.2 Correction checklist (review section B and C)
+
+| Item | Correction | Status |
+| --- | --- | --- |
+| C1 | Coordinate conflict inspected, established from evidence, corrected references, Task 001 untouched | **PASS** - section 6.1. Two documentation defects fixed; no convention redefined |
+| C2 | Original geometry production strategy reconciled with Task 001 | **PASS** - section 6.2, `04` section 9 |
+| C3 | Unsupported Appendix measurements removed or marked | **PASS** - section 6.3, `03` |
+| C | Decisions recorded consistently across all seven documents | **PASS** - D1 `01`/`05`; D2 `01`/`02`/`03`/`04`; D3 `01`/`05`; D4/D5 `06`; D6 `07`; D7 `02`; D8 `02`/`07` |
+| C | No Task 001 file modified | **PASS** - the diff against `main` touches only `docs/task-002/` |
+| C | No Addressables installed, no assets created, no scene changed, no TASK 003 work | **PASS** - section 10 |
+
+**I am not marking this task CLOSED or ACCEPTED.** The review's own status is conditional design
+approval pending corrections and final owner review, and that is what this package reflects.
 
 ## 10. Confirmation of scope
 
@@ -181,6 +319,9 @@ I confirm that this task produced:
 
 Everything delivered is documentation: seven markdown files under `docs/task-002/`.
 
+The correction pass changed the same seven files and nothing else. It installed no package, created no
+asset, changed no scene, modified no Task 001 file, and did not start TASK 003.
+
 ## 11. What happens next, if approved
 
 Task 003 would be the first implementation task, and it would begin with the two things this task
@@ -188,4 +329,4 @@ deliberately deferred: installing Addressables behind the existing package step,
 benchmark scenes B0-B2 so the performance framework of `06` starts producing measurements instead of
 proposals. Only after that does the first production structure make sense.
 
-TASK 002 STATUS: DESIGN AND SPECIFICATION - PENDING OWNER APPROVAL.
+TASK 002 STATUS: CONDITIONAL DESIGN APPROVAL - CORRECTIONS APPLIED - PENDING FINAL OWNER REVIEW.
