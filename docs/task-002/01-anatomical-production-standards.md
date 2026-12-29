@@ -137,19 +137,32 @@ computed from the six axis markers, not assumed, because glTF importers disagree
 fix. In the accepted foundation the correction measures as the quaternion `(0.7071, 0, 0, 0.7071)`,
 and the six markers land exactly on their MEHR-CS-1 positions:
 
-| Marker | In the GLB (interchange frame) | After the correction (MEHR-CS-1) |
-| --- | --- | --- |
-| superior | `(0.000, 0.600, 0.000)` | `(0.000, 0.000, 0.600)` |
-| inferior | `(0.000, -0.300, 0.000)` | `(0.000, 0.000, -0.300)` |
-| anterior | `(0.000, 0.000, -0.400)` | `(0.000, 0.400, 0.000)` |
-| posterior | `(0.000, 0.000, 0.200)` | `(0.000, -0.200, 0.000)` |
-| patient right | `(0.350, 0.000, 0.000)` | `(0.350, 0.000, 0.000)` |
-| patient left | `(-0.450, 0.000, 0.000)` | `(-0.450, 0.000, 0.000)` |
+| Marker | In the GLB, glTF space | In Unity before the correction | In Unity after the correction (MEHR-CS-1) |
+| --- | --- | --- | --- |
+| superior | `(0.000, 0.600, 0.000)` | `(0.000, 0.600, 0.000)` | `(0.000, 0.000, 0.600)` |
+| inferior | `(0.000, -0.300, 0.000)` | `(0.000, -0.300, 0.000)` | `(0.000, 0.000, -0.300)` |
+| anterior | `(0.000, 0.000, -0.400)` | `(0.000, 0.000, -0.400)` | `(0.000, 0.400, 0.000)` |
+| posterior | `(0.000, 0.000, 0.200)` | `(0.000, 0.000, 0.200)` | `(0.000, -0.200, 0.000)` |
+| patient right | `(-0.350, 0.000, 0.000)` | `(0.350, 0.000, 0.000)` | `(0.350, 0.000, 0.000)` |
+| patient left | `(0.450, 0.000, 0.000)` | `(-0.450, 0.000, 0.000)` | `(-0.450, 0.000, 0.000)` |
 
-Measured in CI on the accepted foundation (`ci-out/axis-validation.tsv`, run 51860433745); the
-corrected column is the one every Task 002 standard refers to. A reader who takes the interchange
-frame for the canonical frame will get superior and anterior swapped, which is exactly the error this
-table exists to prevent.
+The three columns are three different spaces, and reading one as another is the error this table
+exists to prevent.
+
+- **In the GLB, glTF space** is what the Blender validator asserts: `MEHR_TIP_LEFT` at `+0.45` and
+  `MEHR_TIP_RIGHT` at `-0.35` (`Blender/scripts/validate_glb.py`, `EXPECTED_TIPS`). It follows from
+  the source frame: patient left is `+X` in Blender and stays `+X` through the export mapping, so in
+  the file the patient's right is on `-X`.
+- **In Unity before the correction** is what the importer produces and the axis validator records as
+  its raw measurement: glTFast converts into Unity's left-handed space, which puts patient right on
+  `+X` and patient left on `-X`. The raw frame determinant is 1.000000, so this is a rotation, not a
+  mirror; a mirrored frame would have failed the run.
+- **In Unity after the correction** is MEHR-CS-1, and it is the column every Task 002 standard refers
+  to. The measured rotation is `(0.7071, 0, 0, 0.7071)`, about X, so the X values pass through
+  unchanged while superior and anterior move into their canonical axes.
+
+Measured in CI on the accepted foundation (`ci-out/axis-validation.tsv`, run 51860433745), against
+the expected values in `Assets/MEHR/Scripts/Editor/AxisInterchangeValidation.cs`.
 
 ## 7. Conflicting references
 
