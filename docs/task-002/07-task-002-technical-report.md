@@ -2,7 +2,7 @@
 
 **Anatomical production standards and master anatomy library architecture**
 
-**Status: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1-a TO C1-e) - PENDING FINAL OWNER REVIEW**
+**Status: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1&#8209;a TO C1&#8209;e) - PENDING FINAL OWNER REVIEW**
 
 - First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
 - Owner-review correction commit: `21ce092f9a7e01c9b5e179a8f4c5206132769761`
@@ -358,4 +358,4 @@ deliberately deferred: installing Addressables behind the existing package step,
 benchmark scenes B0-B2 so the performance framework of `06` starts producing measurements instead of
 proposals. Only after that does the first production structure make sense.
 
-TASK 002 STATUS: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1-a TO C1-e) - PENDING FINAL OWNER REVIEW.
+TASK 002 STATUS: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1&#8209;a TO C1&#8209;e) - PENDING FINAL OWNER REVIEW.
