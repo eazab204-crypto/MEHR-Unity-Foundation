@@ -4,7 +4,7 @@
 
 Status: **CONDITIONAL DESIGN APPROVAL - CORRECTIONS APPLIED - PENDING FINAL OWNER REVIEW**
 First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
-Correction commit: `__CORRECTION_COMMIT__` (this document records it in the follow-up commit that fills this line)
+Correction commit: `21ce092f9a7e01c9b5e179a8f4c5206132769761` (the commit that applied the owner-review corrections; the line recording it here is the next commit)
 Repository: `eazab204-crypto/MEHR-Unity-Foundation`, branch `task-002-anatomy-standards`
 Foundation it builds on: Task 001, accepted and merged to `main` at `1fd9f22`
 
@@ -50,7 +50,7 @@ to Task 003, and both would have changed an accepted foundation before the owner
 | Change | Where |
 | --- | --- |
 | Seven documents, first package | `docs/task-002/01` ... `docs/task-002/07`, commit `6a34e7a` |
-| Seven documents, owner-review corrections | the same seven files, commit `__CORRECTION_COMMIT__` |
+| Seven documents, owner-review corrections | the same seven files, commit `21ce092f9a7e01c9b5e179a8f4c5206132769761` |
 | Nothing else | no source, no scene, no package manifest, no workflow change, no Task 001 file touched |
 
 **Why `docs/task-002/` rather than `docs/01-...` as the specification's section 10 lists them:** the
@@ -286,7 +286,7 @@ D5, D6, D7) and recorded in section 4.1. What remains open:
 | 4 | Confirmation that the original geometry policy is preserved | **PASS** - section 6.2 and `04` section 9; D2 and D3 recorded in `01`, `02`, `03`, `05` |
 | 5 | Confirmation that unsupported Appendix measurements were removed or marked | **PASS** - section 6.3; every measurement in the example is `null` with a `TBD` status, and the record carries `exampleOnly: true` |
 | 6 | Updated branch diff against `main` | **PASS** - in the delivery message and in section 2 |
-| 7 | Commit hash and changed-file list | **PASS** - `__CORRECTION_COMMIT__`, seven files |
+| 7 | Commit hash and changed-file list | **PASS** - `21ce092f9a7e01c9b5e179a8f4c5206132769761`, seven files |
 | 8 | Acceptance checklist with each correction PASS or NOT PASS | **PASS** - this table and 9.2 |
 
 ### 9.2 Correction checklist (review section B and C)
