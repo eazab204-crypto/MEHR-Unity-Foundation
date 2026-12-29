@@ -1,6 +1,6 @@
 # Anatomical production standards
 
-Task 002, deliverable 1. Status: **proposal, pending owner approval**.
+Task 002, deliverable 1. Status: **conditional design approval - corrections applied, pending final owner review**.
 
 This document defines how MEHR anatomy is referenced, verified, named, modelled and scaled. It is a
 standard, not a description of assets: no anatomical asset exists yet, and none is produced by this

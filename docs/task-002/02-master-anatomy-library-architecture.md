@@ -1,6 +1,6 @@
 # Master anatomy library architecture
 
-Task 002, deliverable 2. Status: **proposal, pending owner approval**.
+Task 002, deliverable 2. Status: **conditional design approval - corrections applied, pending final owner review**.
 
 The library is the product's long-term asset: hundreds of structures, several systems, many
 scenarios, one headset. The architecture below exists to answer three questions at any moment:

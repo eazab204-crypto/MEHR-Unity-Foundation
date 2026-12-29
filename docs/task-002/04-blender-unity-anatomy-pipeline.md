@@ -1,6 +1,6 @@
 # Blender to GLB to Unity anatomy pipeline
 
-Task 002, deliverable 4. Status: **proposal, pending owner approval**.
+Task 002, deliverable 4. Status: **conditional design approval - corrections applied, pending final owner review**.
 
 The pipeline is the part of this task that must survive contact with real production: eight stages,
 each with an automated check where one is possible, and a named human gate where one is not. It

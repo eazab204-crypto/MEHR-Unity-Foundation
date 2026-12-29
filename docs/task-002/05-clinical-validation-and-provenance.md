@@ -1,6 +1,6 @@
 # Clinical validation and provenance
 
-Task 002, deliverable 5. Status: **proposal, pending owner approval**.
+Task 002, deliverable 5. Status: **conditional design approval - corrections applied, pending final owner review**.
 
 Two promises have to be true for MEHR to be sellable: that the anatomy is right, and that MEHR is
 allowed to use every asset it ships. Neither can be proven by software. This document defines the

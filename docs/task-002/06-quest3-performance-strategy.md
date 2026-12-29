@@ -1,6 +1,6 @@
 # Quest 3 performance strategy for anatomical content
 
-Task 002, deliverable 6. Status: **proposal, pending owner approval**.
+Task 002, deliverable 6. Status: **conditional design approval - corrections applied, pending final owner review**.
 
 Task 001 established the platform configuration and the principle: no number is a measurement of MEHR
 content until MEHR content has been measured. This document keeps that discipline and adds what Task

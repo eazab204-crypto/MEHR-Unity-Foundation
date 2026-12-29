@@ -1,6 +1,6 @@
 # Anatomical identification and metadata
 
-Task 002, deliverable 3. Status: **proposal, pending owner approval**.
+Task 002, deliverable 3. Status: **conditional design approval - corrections applied, pending final owner review**.
 
 Every anatomical decision MEHR makes later - which structure to load, which to cut, which reference
 justifies a shape - hangs off one thing: a stable identifier and the record attached to it. This
