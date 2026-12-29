@@ -2,11 +2,13 @@
 
 **Anatomical production standards and master anatomy library architecture**
 
-Status: **CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED - PENDING FINAL OWNER REVIEW**
-First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
-Correction commit: `21ce092f9a7e01c9b5e179a8f4c5206132769761` (the commit that applied the owner-review corrections; the line recording it here is the next commit)
-Repository: `eazab204-crypto/MEHR-Unity-Foundation`, branch `task-002-anatomy-standards`
-Foundation it builds on: Task 001, accepted and merged to `main` at `1fd9f22`
+**Status: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED - PENDING FINAL OWNER REVIEW**
+
+- First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
+- Owner-review correction commit: `21ce092f9a7e01c9b5e179a8f4c5206132769761`
+- Final coordinate-table correction: `cf9996fca7dee9b1c9954ece2d94a4efe8ea7f72`
+- Repository: `eazab204-crypto/MEHR-Unity-Foundation`, branch `task-002-anatomy-standards`
+- Foundation it builds on: Task 001, accepted and merged to `main` at `1fd9f22`
 
 ---
 
