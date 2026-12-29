@@ -259,8 +259,8 @@ Task 003 work.
 
 ### 8.2 Still open
 
-Six items were open in the first package; the owner's review settled six decisions (D2-D7) and the two
-resolutions above settle the rest of the structural questions. What remains open is genuinely for later:
+Six decisions (D2-D7) and the two resolutions above settled every structural question the first package
+raised. What remains is genuinely for later, and none of it blocks review:
 
 1. **The appointment date for the named reviewers** (D1 settles that they are real people, appointed
    before the clinical gates; not who or when). Until then the ladder stops at `StructurallyValidated`
@@ -293,11 +293,11 @@ resolutions above settle the rest of the structural questions. What remains open
 | --- | --- | --- |
 | 1 | Updated seven-document package | **PASS** - all seven updated in the correction commit |
 | 2 | Updated technical report listing all eight owner decisions | **PASS** - section 4.1 |
-| 3 | Explicit coordinate-system consistency verification against Task 001 | **PASS** - section 6.1, with five evidence sources, the measured marker table, the three files and lines corrected, and the frame question raised for decision |
+| 3 | Explicit coordinate-system consistency verification against Task 001 | **PASS** - section 6.1, with five evidence sources, the measured marker table, the three files and lines corrected, and the frame question since settled by resolution R1 |
 | 4 | Confirmation that the original geometry policy is preserved | **PASS** - section 6.2 and `04` section 9; D2 and D3 recorded in `01`, `02`, `03`, `05` |
 | 5 | Confirmation that unsupported Appendix measurements were removed or marked | **PASS** - section 6.3; every measurement in the example is `null` with a `TBD` status, and the record carries `exampleOnly: true` |
 | 6 | Updated branch diff against `main` | **PASS** - in the delivery message and in section 2 |
-| 7 | Commit hash and changed-file list | **PASS** - `21ce092f9a7e01c9b5e179a8f4c5206132769761`, seven files |
+| 7 | Commit hash and changed-file list | **PASS** - correction commit `21ce092` recorded in section 2; branch head and the full file list are in the delivery message |
 | 8 | Acceptance checklist with each correction PASS or NOT PASS | **PASS** - this table, 9.2 and 9.3 |
 
 ### 9.2 Resolution checklist (owner resolutions R1 and R2)
