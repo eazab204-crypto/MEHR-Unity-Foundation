@@ -55,6 +55,7 @@ to Task 003, and both would have changed an accepted foundation before the owner
 | --- | --- |
 | Seven documents, first package | `docs/task-002/01` ... `docs/task-002/07`, commit `6a34e7a` |
 | Seven documents, owner-review corrections | the same seven files, commit `21ce092f9a7e01c9b5e179a8f4c5206132769761` |
+| Final coordinate-table correction (C1-d) | `01-anatomical-production-standards.md`, commit `cf9996fca7dee9b1c9954ece2d94a4efe8ea7f72` |
 | Nothing else | no source, no scene, no package manifest, no workflow change, no Task 001 file touched |
 
 **Why `docs/task-002/` rather than `docs/01-...` as the specification's section 10 lists them:** the
