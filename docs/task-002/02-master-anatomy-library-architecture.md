@@ -193,10 +193,13 @@ effort estimate to be a separate proposal rather than a number smuggled into the
 **Provenance note, stated plainly:** the review refers to a previously documented 45-structure Open
 Appendectomy manifest. No such manifest exists in this repository or in the Task 001 documents - the
 Task 001 appendectomy references are prose in `docs/01` and in `docs/04`, not a structure list. The
-inventory below was therefore prepared for this correction pass, from the operation's anatomy, as the
-planning baseline D8 asks for. If a 45-structure manifest exists outside the repository, it should
-replace this list as the baseline and the difference reconciled; that is the owner's call, and it is
-listed as an open item in `07`.
+inventory below was therefore prepared for this correction pass, from the operation's anatomy.
+
+**Owner resolution R2 (29 December 2026):** the missing manifest is not treated as an established source
+and does not block progress. This 45-row inventory is the **provisional D8 planning baseline**, keeping
+its four phases, complexity grades, evidence requirements, surgical capabilities and dependencies. If an
+original manifest is later supplied from an external source, it is compared against this inventory and
+the differences reported for owner review before anything is replaced or changed.
 
 Complexity is graded for *production*, not for clinical difficulty:
 

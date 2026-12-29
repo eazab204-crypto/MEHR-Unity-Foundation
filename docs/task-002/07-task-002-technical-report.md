@@ -38,8 +38,10 @@ What the package establishes:
   benchmark scenes, with every current number labelled as a proposal.
 
 The owner's design review returned conditional approval with eight decisions and three mandatory
-corrections. All eleven are applied in this revision and recorded in section 4.1 and sections 6.1-6.3;
-the corrections changed two factual errors and one over-strict prohibition, and nothing else.
+corrections. All eleven are applied and recorded in section 4.1 and sections 6.1-6.3; the corrections
+changed two factual errors and one over-strict prohibition, and nothing else. Two follow-up resolutions
+(R1, R2) settled the coordinate-frame question in favour of the accepted convention and made the
+appendectomy inventory the provisional planning baseline; both are recorded in section 8.1.
 
 The two things this task deliberately does not do are the two most tempting: it does not produce a
 sample anatomical asset, and it does not install the packages the architecture will need. Both belong
@@ -177,11 +179,16 @@ unchanged. What this pass fixed:
 | C1-b | `01-anatomical-production-standards.md` | 124-152 | new section 6.1 states both frames side by side, with the measured six-marker table and the correction quaternion, so the interchange frame cannot be mistaken for the canonical one again |
 | C1-c | `01-anatomical-production-standards.md` | 195-197 | the scale section now names the interchange frame for Blender and the corrected canonical frame for Unity |
 
-If the owner's intent is that MEHR-CS-1 itself should be the interchange frame - `+Y` superior, `+Z`
-anterior, patient left on `+X` - that is a change to the accepted Task 001 convention, and it would mean
-changing `MehrCoordinateSystem.cs`, the axis test asset, the validation expectations and the Task 001
-documents together. That is a Task 001 change, not a Task 002 correction, and this pass did not make it.
-It is listed in section 8 for an explicit decision.
+**The owner has since resolved this explicitly, and in favour of the accepted convention.** MEHR-CS-1
+stays exactly as Task 001 defines and implements it: `+X` patient right, `+Y` anterior, `+Z` superior in
+Unity. The interchange frame - `+X` patient left, `+Y` superior, `+Z` anterior, before the measured import
+correction - stays distinct, and Task 002 must label the two consistently and must never call the
+interchange frame the canonical one. Task 001 is not modified, the coordinate implementation is not
+touched, and the verified Blender-to-glTF conversion and measured import correction are preserved.
+
+Task 002 complies: `01` section 6.1 labels both frames side by side with the measured marker table, `01`
+section 9 names the interchange frame for Blender and the canonical frame for Unity, and no document in
+the package uses one label for the other.
 
 ### 6.2 Correction C2 - original geometry production strategy
 
@@ -238,27 +245,31 @@ single measurement, because MEHR has none.
 | Per-structure assets multiply draw calls | medium | class materials plus SRP Batcher; draw-call ceiling per scenario; measured at B2 |
 | Textbooks are copyrighted and cannot be traced | medium | `01` section 1 forbids derivation from illustrations without a written licence |
 
-## 8. Decisions still open
+## 8. Decisions: resolved and still open
 
-Eight decisions were open in the first package. Six are now settled by the owner's review (D2, D3, D4,
-D5, D6, D7) and recorded in section 4.1. What remains open:
+### 8.1 Resolved by the owner (29 December 2026)
+
+| # | Item | Resolution |
+| --- | --- | --- |
+| **R1** | Coordinate frame question of section 6.1 | Keep MEHR-CS-1 unchanged: canonical `+X` patient right, `+Y` anterior, `+Z` superior inside Unity; interchange `+X` patient left, `+Y` superior, `+Z` anterior before the measured import correction. The two must stay distinct and be labelled consistently. No Task 001 change, no change to the coordinate implementation, and the verified conversion and correction are preserved. |
+| **R2** | The 45-structure Open Appendectomy manifest | The previously documented manifest cannot be located in the repository or in the Task 001 documents, so it is not treated as an established source. The 45-row inventory in `02` section 6.4 is the provisional D8 planning baseline, keeping its four phases, complexity grades, evidence requirements, surgical capabilities and dependencies. If an original manifest is later supplied, it is compared against this inventory and the differences reported for owner review before anything is replaced. |
+
+Neither resolution authorises Task 001 modifications, anatomical production, Addressables installation or
+Task 003 work.
+
+### 8.2 Still open
+
+Six items were open in the first package; the owner's review settled six decisions (D2-D7) and the two
+resolutions above settle the rest of the structural questions. What remains open is genuinely for later:
 
 1. **The appointment date for the named reviewers** (D1 settles that they are real people, appointed
    before the clinical gates; not who or when). Until then the ladder stops at `StructurallyValidated`
    and the product says so.
-2. **The coordinate frame question of section 6.1.** If the owner intends MEHR-CS-1 to be the
-   interchange frame (`+Y` superior, `+Z` anterior, patient left on `+X`) rather than the canonical
-   frame the foundation implements, that is a Task 001 change and needs its own decision. This package
-   leaves the accepted convention untouched.
-3. **The 45-structure Open Appendectomy manifest.** The review refers to a previously documented
-   manifest of that size; it is not in the repository or in the Task 001 documents. `02` section 6.4
-   carries a 45-row inventory prepared for this pass as the D8 planning baseline. If the documented
-   manifest exists elsewhere, it should replace that list and the difference be reconciled.
-4. **Which structures the D5 protection list covers per scenario.** `02` section 6.4 proposes the focus
+2. **Which structures the D5 protection list covers per scenario.** `02` section 6.4 proposes the focus
    complex plus five danger structures; the clinical reviewer confirms it when appointed.
-5. **Whether benchmark scenes are built before the first real scenario.** That converts every proposed
+3. **Whether benchmark scenes are built before the first real scenario.** That converts every proposed
    number in `06` into a measured one, at the cost of some schedule.
-6. **A cost, duration or effort estimate for original modelling.** D8 requires it to be a separate
+4. **A cost, duration or effort estimate for original modelling.** D8 requires it to be a separate
    planning proposal; this package offers none, and would be inventing numbers if it did.
 
 ## 9. Acceptance criteria checklist (specification section 13)
@@ -287,9 +298,16 @@ D5, D6, D7) and recorded in section 4.1. What remains open:
 | 5 | Confirmation that unsupported Appendix measurements were removed or marked | **PASS** - section 6.3; every measurement in the example is `null` with a `TBD` status, and the record carries `exampleOnly: true` |
 | 6 | Updated branch diff against `main` | **PASS** - in the delivery message and in section 2 |
 | 7 | Commit hash and changed-file list | **PASS** - `21ce092f9a7e01c9b5e179a8f4c5206132769761`, seven files |
-| 8 | Acceptance checklist with each correction PASS or NOT PASS | **PASS** - this table and 9.2 |
+| 8 | Acceptance checklist with each correction PASS or NOT PASS | **PASS** - this table, 9.2 and 9.3 |
 
-### 9.2 Correction checklist (review section B and C)
+### 9.2 Resolution checklist (owner resolutions R1 and R2)
+
+| Item | Requirement | Status |
+| --- | --- | --- |
+| R1 | MEHR-CS-1 unchanged, frames distinct and consistently labelled, Task 001 untouched, conversion and correction preserved | **PASS** - `01` sections 6.1 and 9; report section 6.1; no Task 001 file in the diff |
+| R2 | Current D8 inventory used as provisional baseline, phases and classifications preserved, replacement only after comparison | **PASS** - `02` section 6.4, four phase tables, 45 rows; report section 8.1 |
+
+### 9.3 Correction checklist (review section B and C)
 
 | Item | Correction | Status |
 | --- | --- | --- |
