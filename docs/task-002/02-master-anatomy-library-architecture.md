@@ -291,7 +291,7 @@ Reading the table:
 - **High priority** for the first scenario: rows 16-21 (the appendiceal complex and its supply) plus
   rows 1-8 (the wall the incision crosses). Everything else is orientation, and orientation can ship
   at LOD2 without weakening the teaching.
-- **The four C4 structures** (the appendix and its three variations) are where interaction cost lives;
+- **The three C4 structures** (the canonical appendix and its two documented variations) are where interaction cost lives;
   they are the only rows that must be `T-manipulable` in the first release.
 - **Danger structures** (32, 33, 36, 37, 38) are `T-interactive` at most; they need to be visible and
   identifiable, not cuttable.
