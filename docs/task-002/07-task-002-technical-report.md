@@ -2,11 +2,12 @@
 
 **Anatomical production standards and master anatomy library architecture**
 
-**Status: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED - PENDING FINAL OWNER REVIEW**
+**Status: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1-a TO C1-e) - PENDING FINAL OWNER REVIEW**
 
 - First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
 - Owner-review correction commit: `21ce092f9a7e01c9b5e179a8f4c5206132769761`
 - Final coordinate-table correction: `cf9996fca7dee9b1c9954ece2d94a4efe8ea7f72`
+- Inventory C4-count correction: `40de795f336b3af46261c90ee7508236315e3a74`
 - Repository: `eazab204-crypto/MEHR-Unity-Foundation`, branch `task-002-anatomy-standards`
 - Foundation it builds on: Task 001, accepted and merged to `main` at `1fd9f22`
 
@@ -40,10 +41,12 @@ What the package establishes:
   benchmark scenes, with every current number labelled as a proposal.
 
 The owner's design review returned conditional approval with eight decisions and three mandatory
-corrections. All eleven are applied and recorded in section 4.1 and sections 6.1-6.3. A final review
-found one further factual error in the same coordinate section, which is applied as C1-d; that makes
-twelve items applied in total. The corrections changed two factual errors, one over-strict prohibition
-and one mislabelled coordinate column, and nothing else. Two follow-up resolutions (R1, R2) settled the
+corrections. All eleven are applied and recorded in section 4.1 and sections 6.1-6.3. Two further
+reviews found one factual error each: a wrong value in the coordinate table's GLB column, applied as
+C1-d, and a C4 structure count in the inventory prose that disagreed with the inventory itself, applied
+as C1-e. That makes thirteen items applied in total. The corrections changed two factual errors, one
+over-strict prohibition, one mislabelled coordinate column and one miscounted structure class, and
+nothing else. Two follow-up resolutions (R1, R2) settled the
 coordinate-frame question in favour of the accepted convention and made the appendectomy inventory the
 provisional planning baseline; both are recorded in section 8.1.
 
@@ -58,6 +61,7 @@ to Task 003, and both would have changed an accepted foundation before the owner
 | Seven documents, first package | `docs/task-002/01` ... `docs/task-002/07`, commit `6a34e7a` |
 | Seven documents, owner-review corrections | the same seven files, commit `21ce092f9a7e01c9b5e179a8f4c5206132769761` |
 | Final coordinate-table correction (C1-d) | `01-anatomical-production-standards.md`, commit `cf9996fca7dee9b1c9954ece2d94a4efe8ea7f72` |
+| Inventory C4-count correction (C1-e) | `02-master-anatomy-library-architecture.md`, commit `40de795f336b3af46261c90ee7508236315e3a74` |
 | Nothing else | no source, no scene, no package manifest, no workflow change, no Task 001 file touched |
 
 **Why `docs/task-002/` rather than `docs/01-...` as the specification's section 10 lists them:** the
@@ -184,6 +188,7 @@ unchanged. What this pass fixed:
 | C1-b | `01-anatomical-production-standards.md` | 124-152 | new section 6.1 states both frames side by side, with the measured six-marker table and the correction quaternion, so the interchange frame cannot be mistaken for the canonical one again |
 | C1-c | `01-anatomical-production-standards.md` | 195-197 | the scale section now names the interchange frame for Blender and the corrected canonical frame for Unity |
 | C1-d | `01-anatomical-production-standards.md` | 140-164 | the GLB column of the six-marker table carried Unity's raw-import values instead of the file's own glTF coordinates, so patient right read `+0.350` and patient left `-0.450` where the Blender validator asserts `-0.35` and `+0.45`. The table now has three columns - GLB, Unity before the correction, Unity after the correction - with the right and left values corrected in the GLB column only, and three bullets explaining which space each column is. Canonical MEHR-CS-1 values are unchanged. |
+| C1-e | `02-master-anatomy-library-architecture.md` | 294 | the inventory reading notes said the library holds four C4 structures, "the appendix and its three variations", while the inventory itself holds three C4 rows: the canonical appendix and its two documented variations (rows 16-18). The prose now reads "the three C4 structures (the canonical appendix and its two documented variations)". No row was added or removed and no variation was invented; the inventory stays at 45 rows. |
 
 **The owner has since resolved this explicitly, and in favour of the accepted convention.** MEHR-CS-1
 stays exactly as Task 001 defines and implements it: `+X` patient right, `+Y` anterior, `+Z` superior in
@@ -297,9 +302,9 @@ raised. What remains is genuinely for later, and none of it blocks review:
 
 | No. | Deliverable | Status |
 | --- | --- | --- |
-| 1 | Updated seven-document package | **PASS** - all seven updated in the correction commit |
+| 1 | Updated seven-document package | **PASS** - all seven updated across the correction commits; the inventory prose in `02` corrected as C1-e |
 | 2 | Updated technical report listing all eight owner decisions | **PASS** - section 4.1 |
-| 3 | Explicit coordinate-system consistency verification against Task 001 | **PASS** - section 6.1, with five evidence sources, the measured marker table, the four corrections C1-a to C1-d with their files and lines, and the frame question since settled by resolution R1 |
+| 3 | Explicit coordinate-system consistency verification against Task 001 | **PASS** - section 6.1, with five evidence sources, the measured marker table, the four coordinate corrections C1-a to C1-d with their files and lines, and the frame question since settled by resolution R1 |
 | 4 | Confirmation that the original geometry policy is preserved | **PASS** - section 6.2 and `04` section 9; D2 and D3 recorded in `01`, `02`, `03`, `05` |
 | 5 | Confirmation that unsupported Appendix measurements were removed or marked | **PASS** - section 6.3; every measurement in the example is `null` with a `TBD` status, and the record carries `exampleOnly: true` |
 | 6 | Updated branch diff against `main` | **PASS** - in the delivery message and in section 2 |
@@ -317,7 +322,7 @@ raised. What remains is genuinely for later, and none of it blocks review:
 
 | Item | Correction | Status |
 | --- | --- | --- |
-| C1 | Coordinate conflict inspected, established from evidence, corrected references, Task 001 untouched | **PASS** - section 6.1. Four documentation defects fixed (C1-a to C1-d), including the GLB coordinate column; no convention redefined |
+| C1 | Coordinate conflict inspected, established from evidence, corrected references, Task 001 untouched | **PASS** - section 6.1. Five documentation defects fixed (C1-a to C1-e): four in the coordinate section, including the GLB coordinate column, and one in the `02` inventory count; no convention redefined |
 | C2 | Original geometry production strategy reconciled with Task 001 | **PASS** - section 6.2, `04` section 9 |
 | C3 | Unsupported Appendix measurements removed or marked | **PASS** - section 6.3, `03` |
 | C | Decisions recorded consistently across all seven documents | **PASS** - D1 `01`/`05`; D2 `01`/`02`/`03`/`04`; D3 `01`/`05`; D4/D5 `06`; D6 `07`; D7 `02`; D8 `02`/`07` |
@@ -353,4 +358,4 @@ deliberately deferred: installing Addressables behind the existing package step,
 benchmark scenes B0-B2 so the performance framework of `06` starts producing measurements instead of
 proposals. Only after that does the first production structure make sense.
 
-TASK 002 STATUS: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED - PENDING FINAL OWNER REVIEW.
+TASK 002 STATUS: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1-a TO C1-e) - PENDING FINAL OWNER REVIEW.
