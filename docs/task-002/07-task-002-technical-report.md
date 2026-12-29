@@ -3,7 +3,7 @@
 **Anatomical production standards and master anatomy library architecture**
 
 Status: **DESIGN AND SPECIFICATION - PENDING OWNER APPROVAL**
-Package commit: `__COMMIT__` (recorded in the follow-up commit that fills this line)
+Package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696` (the commit that added these seven documents; the line recording it here is the next commit)
 Repository: `eazab204-crypto/MEHR-Unity-Foundation`, branch `task-002-anatomy-standards`
 Foundation it builds on: Task 001, accepted and merged to `main` at `1fd9f22`
 
