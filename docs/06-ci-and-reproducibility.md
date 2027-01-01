@@ -108,5 +108,18 @@ run when the asset holds more than one general settings or more than one manager
 does not carry exactly one OpenXR loader, or when the general settings does not point at that
 manager. The duplicate cannot come back without a red run.
 
-The URP global settings asset has the same shape of problem for a smaller reason: it is recreated per
-session because the run never collects it.
+The URP global settings asset had the same shape of problem for a smaller reason: URP creates
+`Assets/UniversalRenderPipelineGlobalSettings.asset` on first import, `GraphicsSettings` points at it
+by GUID, and the run never collected it, so every run created it afresh and the committed project
+referenced a file that only existed inside one run's workspace. The collect step now copies it and
+its `.meta` with the rest of the configured project, the run that fixed it wrote the pair into the
+repository, and two checks keep it that way:
+
+- in the workflow, before the editor is installed, "Verify the committed project carries every asset
+  its settings reference" fails the run when `ProjectSettings/GraphicsSettings.asset` names a GUID
+  that no `.meta` under `Assets/` provides;
+- after collection, "Verify the configured project carries every asset it references" fails the run
+  when the project it is about to hand over does the same.
+
+A run now starts from a global settings asset that exists, keeps its GUID, and hands back the same
+file.

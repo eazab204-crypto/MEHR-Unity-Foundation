@@ -138,6 +138,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Verify the committed project carries every asset its settings reference
+        run: |
+          set -euo pipefail
+          settings=ProjectSettings/GraphicsSettings.asset
+          if [ ! -f "${settings}" ]; then
+            echo "::error::the repository has no ${settings}"
+            exit 1
+          fi
+          # Built-in engine resources use GUIDs that begin with 16 zeros; every other GUID must be
+          # provided by a .meta in the repository, or a clone carries a reference it cannot resolve.
+          guids="$(grep -o 'guid: [0-9a-f]\{32\}' "${settings}" | awk '{print $2}' | sort -u | grep -v '^0000000000000000' || true)"
+          missing=0
+          for guid in ${guids}; do
+            if ! grep -rql "guid: ${guid}" --include='*.meta' Assets 2>/dev/null; then
+              echo "::error::${settings} references ${guid}, and no .meta under Assets/ provides it; a clone cannot resolve that reference"
+              missing=1
+            fi
+          done
+          if [ "${missing}" -ne 0 ]; then
+            exit 1
+          fi
+          echo "every non-built-in GUID in the committed GraphicsSettings resolves to an asset in the repository"
+
       - name: Mask the Unity credentials
         run: |
           if [ -n "${UNITY_EMAIL}" ]; then echo "::add-mask::${UNITY_EMAIL}"; fi
