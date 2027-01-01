@@ -84,6 +84,13 @@ optional:
 `requires` is a directed edge. The loader closes the graph transitively before loading, so a
 scenario cannot end up with an appendix and no blood supply because someone forgot a line.
 
+*Open, 2 January 2027: two identifiers in the example above use system codes the vocabulary of
+deliverable 3 does not define. `VS` and `NS` do not exist there; the vocabulary has `AR` and `VE` for
+arterial and venous and `NE` for nervous. The identifier registry (`Anatomy/identifier-registry.json`)
+therefore does not reserve `MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE` or `MEHR-ASM-NS-ABD-AUTONOMIC`, and the
+foundation run fails on either. Settling it is an owner decision: add the two codes to the
+vocabulary, or correct the two identifiers.*
+
 ### 4.2 Load pipeline
 
 ```

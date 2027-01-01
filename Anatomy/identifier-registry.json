@@ -13,39 +13,124 @@
     "Storage location, anatomical classification and official identity are three separate things. The folder a file sits in, the category an asset carries and the identifier it holds are recorded separately, and none of them is inferred from another."
   ],
   "systems": [
-    { "code": "GI", "name": "gastrointestinal" },
-    { "code": "AR", "name": "arterial" },
-    { "code": "VE", "name": "venous" },
-    { "code": "LY", "name": "lymphatic" },
-    { "code": "NE", "name": "nervous" },
-    { "code": "SK", "name": "skeletal" },
-    { "code": "MU", "name": "muscular" },
-    { "code": "FA", "name": "fascia and connective tissue" },
-    { "code": "PE", "name": "peritoneum" },
-    { "code": "UG", "name": "urogenital" },
-    { "code": "RS", "name": "respiratory" },
-    { "code": "EN", "name": "endocrine" },
-    { "code": "CV", "name": "cardiac" }
+    {
+      "code": "GI",
+      "name": "gastrointestinal"
+    },
+    {
+      "code": "AR",
+      "name": "arterial"
+    },
+    {
+      "code": "VE",
+      "name": "venous"
+    },
+    {
+      "code": "LY",
+      "name": "lymphatic"
+    },
+    {
+      "code": "NE",
+      "name": "nervous"
+    },
+    {
+      "code": "SK",
+      "name": "skeletal"
+    },
+    {
+      "code": "MU",
+      "name": "muscular"
+    },
+    {
+      "code": "FA",
+      "name": "fascia and connective tissue"
+    },
+    {
+      "code": "PE",
+      "name": "peritoneum"
+    },
+    {
+      "code": "UG",
+      "name": "urogenital"
+    },
+    {
+      "code": "RS",
+      "name": "respiratory"
+    },
+    {
+      "code": "EN",
+      "name": "endocrine"
+    },
+    {
+      "code": "CV",
+      "name": "cardiac"
+    }
   ],
   "regions": [
-    { "code": "ABD", "name": "abdomen" },
-    { "code": "THX", "name": "thorax" },
-    { "code": "PEL", "name": "pelvis" },
-    { "code": "HND", "name": "hand" },
-    { "code": "LIM", "name": "limb" },
-    { "code": "HNK", "name": "head and neck" },
-    { "code": "WHO", "name": "whole body" }
+    {
+      "code": "ABD",
+      "name": "abdomen"
+    },
+    {
+      "code": "THX",
+      "name": "thorax"
+    },
+    {
+      "code": "PEL",
+      "name": "pelvis"
+    },
+    {
+      "code": "HND",
+      "name": "hand"
+    },
+    {
+      "code": "LIM",
+      "name": "limb"
+    },
+    {
+      "code": "HNK",
+      "name": "head and neck"
+    },
+    {
+      "code": "WHO",
+      "name": "whole body"
+    }
   ],
   "objectClassPrefixes": [
-    { "code": "ASM", "name": "assembly", "meaning": "a named group of structures" },
-    { "code": "SCN", "name": "scenario", "meaning": "a surgical scenario" },
-    { "code": "ENV", "name": "environment", "meaning": "a scene environment" }
+    {
+      "code": "ASM",
+      "name": "assembly",
+      "meaning": "a named group of structures"
+    },
+    {
+      "code": "SCN",
+      "name": "scenario",
+      "meaning": "a surgical scenario"
+    },
+    {
+      "code": "ENV",
+      "name": "environment",
+      "meaning": "a scene environment"
+    }
   ],
   "reserved": [
-    { "identifier": "MEHR-SCN-OPEN-APPENDECTOMY", "kind": "SCN", "meaning": "the first scenario: open appendectomy through McBurney's incision", "status": "reserved" },
-    { "identifier": "MEHR-ASM-GI-ABD-ILEOCAECAL", "kind": "ASM", "meaning": "caecum, appendix and ileocaecal junction as one assembly", "status": "reserved" },
-    { "identifier": "MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE", "kind": "ASM", "meaning": "the ileocaecal arterial arcade", "status": "reserved" },
-    { "identifier": "MEHR-ASM-NS-ABD-AUTONOMIC", "kind": "ASM", "meaning": "the abdominal autonomic nerve supply", "status": "reserved" },
-    { "identifier": "MEHR-ENV-OR-STANDARD", "kind": "ENV", "meaning": "the standard operating room environment", "status": "reserved" }
+    {
+      "identifier": "MEHR-SCN-OPEN-APPENDECTOMY",
+      "kind": "SCN",
+      "meaning": "the first scenario: open appendectomy through McBurney's incision",
+      "status": "reserved"
+    },
+    {
+      "identifier": "MEHR-ASM-GI-ABD-ILEOCAECAL",
+      "kind": "ASM",
+      "meaning": "caecum, appendix and ileocaecal junction as one assembly",
+      "status": "reserved"
+    },
+    {
+      "identifier": "MEHR-ENV-OR-STANDARD",
+      "kind": "ENV",
+      "meaning": "the standard operating room environment",
+      "status": "reserved"
+    }
   ]
 }
