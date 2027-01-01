@@ -25,6 +25,12 @@ MEHR-GI-ABD-APPENDIX-00
 | `STRUCTURE` | upper snake case, at most 24 characters, the standard English name |
 | `VARIANT` | two digits; `00` is the canonical anatomy, `01` and up are documented variations |
 
+Task 002 extends the same grammar without changing the shape of a structure identifier: the
+vocabularies grow, a structure code may itself be hyphenated, and three reserved prefixes name
+object classes rather than structures (`MEHR-ASM-` assembly, `MEHR-SCN-` scenario, `MEHR-ENV-`
+environment). The runtime contract `AnatomicalId` accepts both shapes; the grammar is written out in
+`docs/task-002/03` section 2.
+
 Rules:
 
 - The identifier is **immutable**. A renamed structure keeps its identifier and gains a new

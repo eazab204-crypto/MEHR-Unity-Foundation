@@ -1,6 +1,6 @@
 # Blender to GLB to Unity anatomy pipeline
 
-Task 002, deliverable 4. Status: **conditional design approval - corrections applied, pending final owner review**.
+Task 002, deliverable 4. Status: **accepted by the project owner on 29 December 2026**, merged into `main` as `4738a8f`. The corrections applied before acceptance are recorded in deliverable 7. Clinical and anatomical review is still outstanding (D1), so nothing here is a clinical approval.
 
 The pipeline is the part of this task that must survive contact with real production: eight stages,
 each with an automated check where one is possible, and a named human gate where one is not. It

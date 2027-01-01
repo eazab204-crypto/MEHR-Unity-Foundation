@@ -2,9 +2,10 @@
 
 Repository: `eazab204-crypto/MEHR-Unity-Foundation` (public)
 Workflow: `.github/workflows/foundation.yml`
-Run cited for every status below: **51860433745**, 26 December 2026, head `9cbc6b3`, both jobs
-green. The same validation passed on the earlier commits `f466425` (run 51851912918) and `2ca2226`
-(run 51844173860).
+Runs cited: **51860433745** (26 December 2026, head `9cbc6b3`, both jobs green) for sections 0, 3
+and 6; **51844173860** for the validation and deliverable tables in sections 4 and 5, which were
+written from that run and name it in their own headers. The same validation passed on the earlier
+commits `f466425` (run 51851912918) and `2ca2226` (run 51844173860).
 Overall: **PASS**
 
 Every status in this report comes from a run that happened. Nothing here is a plan presented as a
@@ -58,6 +59,11 @@ is finished; the open work from here is anatomy, not setup.
 | Documentation | `docs/01` to `docs/07`, `README.md` |
 | CI | `.github/workflows/foundation.yml` (two jobs, dispatch only, owner guard) |
 
+When this report was written, the URP assets, the XR settings, the scene, the interchange asset and
+the applied `ProjectSettings` existed only inside the run's workspace and its evidence artifact.
+They were committed to the repository on 1 January 2027 from run 16's artifact, so the table above
+now names files a clone contains; `docs/06` section 7 records how.
+
 No file from the earlier MEHR Unity project was reused, copied or inspected.
 
 ## 2. Exact versions
@@ -69,7 +75,7 @@ No file from the earlier MEHR Unity project was reused, copied or inspected.
 | Android support | Android Build Support, SDK and NDK tools, OpenJDK, CMake, SDK platforms 34-37 | Hub module install with `--childModules` |
 | Blender | 4.2.9 LTS, build a10f621e649a, tarball sha256 verified | `download.blender.org` |
 | Runner | ubuntu-22.04 | GitHub-hosted |
-| Actions | `actions/checkout@v4`, `actions/cache@v4`, `actions/upload-artifact@v4`, `actions/download-artifact@v4` | GitHub |
+| Actions | `actions/checkout@v5`, `actions/cache@v5`, `actions/upload-artifact@v6`, `actions/download-artifact@v7` (this row said `@v4` until 1 January 2027; the workflow has used these majors since 25 December 2026, as section 6 records) | GitHub |
 
 Packages resolved by the run, read from `Packages/packages-lock.json`:
 
@@ -167,9 +173,9 @@ Two different measurements were quoted for the same build, and they are not the 
 | APK file size | 35,379,831 bytes (33.7 MiB) | the actual `.apk` file written to disk, the artifact a headset installs | `ls -l Build/MEHR-Foundation-Android.apk`, and the same file inside the run's evidence artifact |
 | Unity build total | 689,509,207 bytes (657.6 MiB) | `BuildSummary.totalSize`: the sum of the sizes of the 662 files Unity's own `BuildReport` lists for the build. Those files include the build's intermediate and staged outputs, so the total is far larger than the one file that ships | the build step now prints it as `unityBuildTotalSize`, with `unityListedFiles=662 totalling 689,509,207 bytes` |
 
-The two are not the same quantity, and they do not move together: across three green runs of the
-same code the APK file measured 35,379,835, 35,379,807 and 35,379,831 bytes, while Unity's total
-measured 689,601,432, 689,509,183 and 689,509,207 bytes. The APK's own uncompressed contents measure
+The two are not the same quantity, and they do not move together: across three green runs of three
+consecutive commits (`2ca2226`, `f466425`, `9cbc6b3`) the APK file measured 35,379,835, 35,379,807
+and 35,379,831 bytes, while Unity's total measured 689,601,432, 689,509,183 and 689,509,207 bytes. The APK's own uncompressed contents measure
 106,021,409 bytes across 447 entries, which is neither figure, so the Unity total is not an
 uncompressed APK either. It is build accounting over everything the build produced.
 

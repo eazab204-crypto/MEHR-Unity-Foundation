@@ -2,7 +2,10 @@
 
 **Anatomical production standards and master anatomy library architecture**
 
-**Status: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1&#8209;a TO C1&#8209;e) - PENDING FINAL OWNER REVIEW**
+**Status: ACCEPTED BY THE PROJECT OWNER ON 29 DECEMBER 2026 - merged into `main` as `4738a8f` - all corrections and resolutions applied (C1-a to C1-e) before acceptance**
+
+Acceptance covers the design. It is not clinical validation: no structure has been reviewed by an
+anatomist or a surgeon, and nothing here may be described as clinically validated (D1).
 
 - First package commit: `6a34e7a9fb3930bdf02930b4db1d93abe7bba696`
 - Owner-review correction commit: `21ce092f9a7e01c9b5e179a8f4c5206132769761`
@@ -332,6 +335,10 @@ raised. What remains is genuinely for later, and none of it blocks review:
 **I am not marking this task CLOSED or ACCEPTED.** The review's own status is conditional design
 approval pending corrections and final owner review, and that is what this package reflects.
 
+*Superseded 29 December 2026: the owner reviewed the corrected package and accepted it, and the
+merge commit `4738a8f` records the acceptance. The paragraph above is kept as the state of the
+package when it was written.*
+
 ## 10. Confirmation of scope
 
 I confirm that this task produced:
@@ -351,11 +358,11 @@ Everything delivered is documentation: seven markdown files under `docs/task-002
 The correction pass changed the same seven files and nothing else. It installed no package, created no
 asset, changed no scene, modified no Task 001 file, and did not start TASK 003.
 
-## 11. What happens next, if approved
+## 11. What happens next
 
 Task 003 would be the first implementation task, and it would begin with the two things this task
 deliberately deferred: installing Addressables behind the existing package step, and building
 benchmark scenes B0-B2 so the performance framework of `06` starts producing measurements instead of
 proposals. Only after that does the first production structure make sense.
 
-TASK 002 STATUS: CONDITIONAL DESIGN APPROVAL - ALL CORRECTIONS AND RESOLUTIONS APPLIED (C1&#8209;a TO C1&#8209;e) - PENDING FINAL OWNER REVIEW.
+TASK 002 STATUS: ACCEPTED BY THE PROJECT OWNER ON 29 DECEMBER 2026 - MERGED INTO `main` AS `4738a8f` - CORRECTIONS AND RESOLUTIONS (C1-a TO C1-e) APPLIED BEFORE ACCEPTANCE. CLINICAL AND ANATOMICAL REVIEW REMAINS OUTSTANDING (D1).

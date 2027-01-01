@@ -1,6 +1,6 @@
 # Master anatomy library architecture
 
-Task 002, deliverable 2. Status: **conditional design approval - corrections applied, pending final owner review**.
+Task 002, deliverable 2. Status: **accepted by the project owner on 29 December 2026**, merged into `main` as `4738a8f`. The corrections applied before acceptance are recorded in deliverable 7. Clinical and anatomical review is still outstanding (D1), so nothing here is a clinical approval.
 
 The library is the product's long-term asset: hundreds of structures, several systems, many
 scenarios, one headset. The architecture below exists to answer three questions at any moment:

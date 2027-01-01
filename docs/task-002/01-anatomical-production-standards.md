@@ -1,6 +1,6 @@
 # Anatomical production standards
 
-Task 002, deliverable 1. Status: **conditional design approval - corrections applied, pending final owner review**.
+Task 002, deliverable 1. Status: **accepted by the project owner on 29 December 2026**, merged into `main` as `4738a8f`. The corrections applied before acceptance are recorded in deliverable 7. Clinical and anatomical review is still outstanding (D1), so nothing here is a clinical approval.
 
 This document defines how MEHR anatomy is referenced, verified, named, modelled and scaled. It is a
 standard, not a description of assets: no anatomical asset exists yet, and none is produced by this

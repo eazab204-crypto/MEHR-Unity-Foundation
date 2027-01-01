@@ -35,11 +35,13 @@ installs the exact pinned editor from Unity's own distribution instead and activ
 of Personal licence the earlier CI used. The trade-off is a longer install step per run; the
 benefit is that the editor version in the report is the version the project declares.
 
-## 4. Cost per run
+## 4. Why the workflow is manual
 
-The workflow is manual (`workflow_dispatch`) on purpose. Push-triggered runs on a private
-repository would spend the free minute allowance on documentation commits. A full run is roughly
-40 Actions minutes; the run report records the actual job durations.
+The workflow is manual (`workflow_dispatch`) on purpose, and the reason is not cost: the repository
+is public, so Actions minutes are not metered. A full run is still roughly 40 minutes of wall clock
+and a 15 GB editor installation, and a documentation commit has no reason to start one. Dispatch
+only, with a repository-owner guard on both jobs, also means a fork cannot run the workflow against
+another account. The run report records the actual job durations.
 
 ## 5. Secrets
 
@@ -55,9 +57,27 @@ with an explicit message when they are missing rather than failing later inside 
 ## 6. Reproducibility rules
 
 - Editor version pinned in `ProjectSettings/ProjectVersion.txt` and in the workflow.
-- Package versions resolved by Unity and **committed** in `Packages/packages-lock.json`.
+- Package versions resolved by Unity and **committed** in `Packages/packages-lock.json`, taken from
+  run 16's artifact on 1 January 2027.
 - Blender pinned by version and SHA-256.
-- GitHub Actions pinned by major tag (`@v4`); pinning by commit SHA is a hardening step for later.
-- Generated configuration (URP assets, XR settings, scene, ProjectSettings) is committed after the
-  first successful run, so the project in the repository is the project that was built and a later
-  run starts from real settings rather than from an empty folder.
+- GitHub Actions pinned by major tag (`@v5`, `@v6`, `@v7`, the majors the workflow uses); pinning by
+  commit SHA is a hardening step for later.
+- Generated configuration (URP assets, XR settings, scene, ProjectSettings) is committed, so the
+  project in the repository is the project that was built and a later run starts from real settings
+  rather than from an empty folder. Section 7 records when that was done and from which run.
+
+## 7. The repository and the run artifact
+
+Every run copies the project it configured into `ci-out/configured-project/` inside the
+`mehr-foundation-evidence` artifact: `ProjectSettings/`, `Packages/`, `Assets/XR/`,
+`Assets/MEHR/Settings/`, `Assets/MEHR/Scenes/` and `Assets/MEHR/Art/Shared/Interchange/`. That copy
+is what the run actually applied, read back from the editor, not what the sources asked for.
+
+Artifacts expire after 14 days. The repository copy does not. On 1 January 2027 the configured
+project from run 16 (`9cbc6b3`, both jobs green, artifact produced 2026-12-25T23:13Z) was committed
+to the repository unchanged, and that commit is the state a clone opens. A later run regenerates the
+same set from the committed sources; when a run changes it, the changed files are committed the same
+way, so the repository never describes a project it does not contain.
+
+Not committed, and excluded by `.gitignore`: the APK, `Build/`, `Library/`, `Temp/` and `ci-out/`.
+The run produced no custom materials; the scene uses Unity's built-in skybox and light cookie only.

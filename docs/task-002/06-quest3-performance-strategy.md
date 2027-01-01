@@ -1,6 +1,6 @@
 # Quest 3 performance strategy for anatomical content
 
-Task 002, deliverable 6. Status: **conditional design approval - corrections applied, pending final owner review**.
+Task 002, deliverable 6. Status: **accepted by the project owner on 29 December 2026**, merged into `main` as `4738a8f`. The corrections applied before acceptance are recorded in deliverable 7. Clinical and anatomical review is still outstanding (D1), so nothing here is a clinical approval.
 
 Task 001 established the platform configuration and the principle: no number is a measurement of MEHR
 content until MEHR content has been measured. This document keeps that discipline and adds what Task

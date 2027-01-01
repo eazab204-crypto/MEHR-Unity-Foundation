@@ -1,6 +1,6 @@
 # Anatomical identification and metadata
 
-Task 002, deliverable 3. Status: **conditional design approval - corrections applied, pending final owner review**.
+Task 002, deliverable 3. Status: **accepted by the project owner on 29 December 2026**, merged into `main` as `4738a8f`. The corrections applied before acceptance are recorded in deliverable 7. Clinical and anatomical review is still outstanding (D1), so nothing here is a clinical approval.
 
 Every anatomical decision MEHR makes later - which structure to load, which to cut, which reference
 justifies a shape - hangs off one thing: a stable identifier and the record attached to it. This
@@ -51,6 +51,13 @@ Additional object classes use the same grammar with a reserved `SYS` value:
 | `MEHR-ASM-...` | assembly (a named group of structures) | `MEHR-ASM-GI-ABD-ILEOCAECAL` |
 | `MEHR-SCN-...` | scenario | `MEHR-SCN-OPEN-APPENDECTOMY` |
 | `MEHR-ENV-...` | environment | `MEHR-ENV-OR-STANDARD` |
+
+The runtime contract implements both shapes: `AnatomicalId`
+(`Assets/MEHR/Scripts/Runtime/Anatomy/AnatomicalId.cs`) accepts a structure identifier and an object
+class identifier, reports which it is, and accepts a hyphenated structure code such as
+`MEHR-GI-ABD-ILEUM-TERMINAL-00`. It validates the grammar only; whether a system or region code is
+the right code stays a review question, because the reserved codes above are the vocabulary and a
+well-formed identifier outside it is still well formed.
 
 Rules that make the identifier trustworthy:
 
@@ -218,7 +225,7 @@ thickness as missing evidence, so this record says `TBD` and means it.
 
 | Field | Rule |
 | --- | --- |
-| `revision` | increments on any change to the record or its geometry; a geometry break increments it by more than one and flags dependants |
+| `revision` | increments on any change to the record or its geometry; a geometry break increments it by more than one and flags dependants. The file of record uses the integer form (`1`); the runtime contract `AnatomicalAssetMetadata` accepts the integer form and the dotted form (`0.1.0`) so a record written under either schema validates |
 | `contentHash` | computed from the GLB files, never entered by hand; `null` until geometry exists |
 | `fmaStatus` | one of `mapped`, `partially-mapped`, `unmapped`, each with a reason in `notes` |
 | `dimensions[].range` | must cite its source; a dimension without a cited range fails review, and `null` is the correct value until one exists |
