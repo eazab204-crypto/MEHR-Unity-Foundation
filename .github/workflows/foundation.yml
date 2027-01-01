@@ -358,7 +358,38 @@ jobs:
           cp -r Assets/MEHR/Scenes ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
           mkdir -p ci-out/configured-project/Assets/MEHR/Art/Shared
           cp -r Assets/MEHR/Art/Shared/Interchange ci-out/configured-project/Assets/MEHR/Art/Shared/ 2>/dev/null || true
+          # URP creates this asset at the project root on first import and GraphicsSettings points at
+          # it by GUID. Collecting it is what keeps the committed project free of a reference to a
+          # file that only exists inside one run's workspace.
+          cp -r Assets/UniversalRenderPipelineGlobalSettings.asset \
+                Assets/UniversalRenderPipelineGlobalSettings.asset.meta \
+                ci-out/configured-project/Assets/ 2>/dev/null || true
           find ci-out/configured-project -maxdepth 3 -type f | head -60 || true
+
+      - name: Verify the configured project carries every asset it references
+        if: always()
+        run: |
+          set -euo pipefail
+          project=ci-out/configured-project
+          settings="${project}/ProjectSettings/GraphicsSettings.asset"
+          if [ ! -f "${settings}" ]; then
+            echo "::error::the configured project has no ProjectSettings/GraphicsSettings.asset"
+            exit 1
+          fi
+          # Built-in engine resources use GUIDs that begin with 16 zeros; anything else must be a
+          # file the collected project actually carries.
+          guids="$(grep -o 'guid: [0-9a-f]\{32\}' "${settings}" | awk '{print $2}' | sort -u | grep -v '^0000000000000000' || true)"
+          missing=0
+          for guid in ${guids}; do
+            if ! grep -rql "guid: ${guid}" --include='*.meta' "${project}/Assets" 2>/dev/null; then
+              echo "::error::the collected GraphicsSettings references ${guid}, which no asset in the collected project provides"
+              missing=1
+            fi
+          done
+          if [ "${missing}" -ne 0 ]; then
+            exit 1
+          fi
+          echo "every non-built-in GUID in the collected GraphicsSettings resolves inside the configured project"
 
       - name: Return the Unity licence seat
         if: always()
