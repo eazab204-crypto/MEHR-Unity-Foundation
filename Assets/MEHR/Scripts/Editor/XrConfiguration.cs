@@ -56,15 +56,32 @@ namespace MEHR.Foundation.Editor
 
             log.Append("settings asset ").Append(SettingsAssetPath).Append(createdSettingsAsset ? " (created)" : " (existing)").Append("; ");
 
+            // Reuse what the asset already holds. A run configures a project that may already carry
+            // these settings, and creating them unconditionally made every run append a second
+            // Android manager and general settings pair (run 17 of 1 January 2027).
             object general = ReflectionUtil.InvokeInstance(settingsObject, "XRGeneralSettingsForBuildTarget", BuildTargetGroup.Android);
-            bool createdGeneral = false;
+            string generalSource = "reused from the build-target entry";
+            if (general == null)
+            {
+                // The package's own lookup comes back null on a project that already holds the
+                // settings, so read the asset itself before creating anything.
+                general = FindSubAsset(settingsObject, generalType);
+                if (general != null)
+                {
+                    generalSource = "reused from the asset";
+                }
+            }
+
             if (general == null)
             {
                 general = ScriptableObject.CreateInstance(generalType);
                 ((UnityEngine.Object)general).name = "Android XR General Settings";
                 AssetDatabase.AddObjectToAsset((UnityEngine.Object)general, SettingsAssetPath);
-                createdGeneral = true;
+                generalSource = "created";
+            }
 
+            if (generalSource != "reused from the build-target entry")
+            {
                 MethodInfo setForTarget = perTargetType.GetMethod("SetSettingsForBuildTarget",
                     BindingFlags.Public | BindingFlags.Instance, null,
                     new[] { typeof(BuildTargetGroup), generalType }, null);
@@ -77,11 +94,7 @@ namespace MEHR.Foundation.Editor
                 setForTarget.Invoke(settingsObject, new object[] { BuildTargetGroup.Android, general });
             }
 
-            log.Append("android general settings ").Append(createdGeneral ? "created" : "reused").Append("; ");
-
-            object manager = ScriptableObject.CreateInstance(managerType);
-            ((UnityEngine.Object)manager).name = "Android XR Manager Settings";
-            AssetDatabase.AddObjectToAsset((UnityEngine.Object)manager, SettingsAssetPath);
+            log.Append("android general settings ").Append(generalSource).Append("; ");
 
             PropertyInfo assignedSettings = generalType.GetProperty("AssignedSettings", BindingFlags.Public | BindingFlags.Instance);
             if (assignedSettings == null || !assignedSettings.CanWrite)
@@ -90,37 +103,20 @@ namespace MEHR.Foundation.Editor
                     "XRGeneralSettings.AssignedSettings has no public setter in this XR Management version.");
             }
 
-            assignedSettings.SetValue(general, manager, null);
-
-            // Assign the loader through XR Management's own editor API first. That is the path the
-            // XR Management window uses, and it is the one that makes the OpenXR package create and
-            // register its own settings asset. The manual path below only runs if it is unavailable.
-            FieldInfo loadersField = managerType.GetField("m_Loaders", BindingFlags.NonPublic | BindingFlags.Instance);
-            bool assignedThroughMetadataStore = false;
-            Type metadataStoreType = ReflectionUtil.FindType("UnityEditor.XR.Management.Metadata.XRPackageMetadataStore");
-            if (metadataStoreType != null)
+            object manager = assignedSettings.GetValue(general, null);
+            bool createdManager = false;
+            if (manager == null || !managerType.IsInstanceOfType(manager))
             {
-                MethodInfo assignLoader = metadataStoreType.GetMethod("AssignLoader",
-                    BindingFlags.Public | BindingFlags.Static, null,
-                    new[] { managerType, typeof(string), typeof(BuildTargetGroup) }, null);
-                if (assignLoader != null)
-                {
-                    try
-                    {
-                        object assigned = assignLoader.Invoke(null,
-                            new object[] { manager, loaderType.FullName, BuildTargetGroup.Android });
-                        assignedThroughMetadataStore = assigned is bool && (bool)assigned;
-                        log.Append("XRPackageMetadataStore.AssignLoader(").Append(loaderType.FullName).Append(") -> ")
-                            .Append(assignedThroughMetadataStore ? "true" : "false").Append("; ");
-                    }
-                    catch (Exception exception)
-                    {
-                        log.Append("XRPackageMetadataStore.AssignLoader threw ").Append(exception.GetType().Name)
-                            .Append(": ").Append(exception.Message).Append("; ");
-                    }
-                }
+                manager = ScriptableObject.CreateInstance(managerType);
+                ((UnityEngine.Object)manager).name = "Android XR Manager Settings";
+                AssetDatabase.AddObjectToAsset((UnityEngine.Object)manager, SettingsAssetPath);
+                assignedSettings.SetValue(general, manager, null);
+                createdManager = true;
             }
 
+            log.Append("android manager settings ").Append(createdManager ? "created" : "reused").Append("; ");
+
+            FieldInfo loadersField = managerType.GetField("m_Loaders", BindingFlags.NonPublic | BindingFlags.Instance);
             if (loadersField == null)
             {
                 return new StepResult("XR Management + OpenXR", Status.Fail,
@@ -134,16 +130,62 @@ namespace MEHR.Foundation.Editor
                 loadersField.SetValue(manager, loaders);
             }
 
-            if (!assignedThroughMetadataStore)
+            bool loaderAlreadyAssigned = false;
+            for (int i = 0; i < loaders.Count; i++)
             {
-                object loader = ScriptableObject.CreateInstance(loaderType);
-                ((UnityEngine.Object)loader).name = "OpenXR Loader";
-                AssetDatabase.AddObjectToAsset((UnityEngine.Object)loader, SettingsAssetPath);
-                loaders.Add(loader);
+                if (loaders[i] != null && loaderType.IsInstanceOfType(loaders[i]))
+                {
+                    loaderAlreadyAssigned = true;
+                    break;
+                }
             }
 
-            log.Append("OpenXR loader attached (").Append(loaders.Count).Append(" loader(s), ")
-                .Append(assignedThroughMetadataStore ? "through XR Management" : "created directly").Append("); ");
+            // Assign the loader through XR Management's own editor API first. That is the path the
+            // XR Management window uses, and it is the one that makes the OpenXR package create and
+            // register its own settings asset. The manual path below only runs if it is unavailable.
+            bool assignedThroughMetadataStore = false;
+            if (!loaderAlreadyAssigned)
+            {
+                Type metadataStoreType = ReflectionUtil.FindType("UnityEditor.XR.Management.Metadata.XRPackageMetadataStore");
+                if (metadataStoreType != null)
+                {
+                    MethodInfo assignLoader = metadataStoreType.GetMethod("AssignLoader",
+                        BindingFlags.Public | BindingFlags.Static, null,
+                        new[] { managerType, typeof(string), typeof(BuildTargetGroup) }, null);
+                    if (assignLoader != null)
+                    {
+                        try
+                        {
+                            object assigned = assignLoader.Invoke(null,
+                                new object[] { manager, loaderType.FullName, BuildTargetGroup.Android });
+                            assignedThroughMetadataStore = assigned is bool && (bool)assigned;
+                            log.Append("XRPackageMetadataStore.AssignLoader(").Append(loaderType.FullName).Append(") -> ")
+                                .Append(assignedThroughMetadataStore ? "true" : "false").Append("; ");
+                        }
+                        catch (Exception exception)
+                        {
+                            log.Append("XRPackageMetadataStore.AssignLoader threw ").Append(exception.GetType().Name)
+                                .Append(": ").Append(exception.Message).Append("; ");
+                        }
+                    }
+                }
+
+                if (!assignedThroughMetadataStore)
+                {
+                    object loader = ScriptableObject.CreateInstance(loaderType);
+                    ((UnityEngine.Object)loader).name = "OpenXR Loader";
+                    AssetDatabase.AddObjectToAsset((UnityEngine.Object)loader, SettingsAssetPath);
+                    loaders.Add(loader);
+                }
+            }
+
+            IList loadersAfterAssignment = loadersField.GetValue(manager) as IList;
+            int loaderCount = loadersAfterAssignment != null ? loadersAfterAssignment.Count : loaders.Count;
+            log.Append("OpenXR loader ")
+                .Append(loaderAlreadyAssigned
+                    ? "already assigned"
+                    : (assignedThroughMetadataStore ? "assigned through XR Management" : "created directly"))
+                .Append(" (").Append(loaderCount).Append(" loader(s)); ");
 
             string settingsKey = FindSettingsKey(generalType, perTargetType);
             MethodInfo addConfig = typeof(EditorBuildSettings).GetMethod("AddConfigObject",
@@ -175,6 +217,36 @@ namespace MEHR.Foundation.Editor
             return new StepResult("XR Management + OpenXR", Status.Pass, log.ToString());
         }
 
+        /// <summary>
+        /// Finds the first object of the given type stored inside an asset file. XR Management keeps
+        /// the Android general settings and its manager as sub-assets of the per-build-target asset,
+        /// and its own lookup can return null on a project that already holds them.
+        /// </summary>
+        private static object FindSubAsset(UnityEngine.Object asset, Type type)
+        {
+            string path = AssetDatabase.GetAssetPath(asset);
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            UnityEngine.Object[] objects = AssetDatabase.LoadAllAssetsAtPath(path);
+            if (objects == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < objects.Length; i++)
+            {
+                if (objects[i] != null && type.IsInstanceOfType(objects[i]))
+                {
+                    return objects[i];
+                }
+            }
+
+            return null;
+        }
+
         private static string FindSettingsKey(params Type[] types)
         {
             for (int t = 0; t < types.Length; t++)
@@ -196,6 +268,100 @@ namespace MEHR.Foundation.Editor
             }
 
             return "com.unity.xr.management.loader_settings";
+        }
+
+        /// <summary>
+        /// Fails the run when the XR settings asset holds more than one Android general settings
+        /// object, more than one manager, or more than one OpenXR loader, and when the single
+        /// general settings does not point at the single manager. Apply reuses what the asset
+        /// already holds; this check is what makes a second pair impossible to reintroduce without
+        /// the run going red.
+        /// </summary>
+        public static StepResult VerifySingleAndroidManager()
+        {
+            const string stepName = "XR settings hold one Android manager";
+
+            Type perTargetType = ReflectionUtil.FindType("UnityEditor.XR.Management.XRGeneralSettingsPerBuildTarget");
+            Type generalType = ReflectionUtil.FindType("UnityEngine.XR.Management.XRGeneralSettings");
+            Type managerType = ReflectionUtil.FindType("UnityEngine.XR.Management.XRManagerSettings");
+            Type loaderType = ReflectionUtil.FindType("UnityEngine.XR.OpenXR.OpenXRLoader");
+
+            if (perTargetType == null || generalType == null || managerType == null)
+            {
+                return new StepResult(stepName, Status.Blocked,
+                    "XR Management types not found (com.unity.xr.management is not resolved).");
+            }
+
+            if (AssetDatabase.LoadAssetAtPath(SettingsAssetPath, perTargetType) == null)
+            {
+                return new StepResult(stepName, Status.Fail,
+                    "the XR Management settings asset " + SettingsAssetPath + " does not exist.");
+            }
+
+            UnityEngine.Object[] objects = AssetDatabase.LoadAllAssetsAtPath(SettingsAssetPath);
+            int generalCount = 0;
+            int managerCount = 0;
+            object general = null;
+            object manager = null;
+
+            for (int i = 0; i < objects.Length; i++)
+            {
+                UnityEngine.Object entry = objects[i];
+                if (entry == null)
+                {
+                    continue;
+                }
+
+                if (generalType.IsInstanceOfType(entry))
+                {
+                    generalCount++;
+                    if (general == null)
+                    {
+                        general = entry;
+                    }
+                }
+                else if (managerType.IsInstanceOfType(entry))
+                {
+                    managerCount++;
+                    if (manager == null)
+                    {
+                        manager = entry;
+                    }
+                }
+            }
+
+            // The loader is not a sub-asset: XR Management points the manager at a loader asset of its
+            // own, so the count that matters is the manager's own m_Loaders list.
+            FieldInfo loadersField = managerType.GetField("m_Loaders", BindingFlags.NonPublic | BindingFlags.Instance);
+            IList loaders = manager != null && loadersField != null ? loadersField.GetValue(manager) as IList : null;
+            int loaderCount = loaders != null ? loaders.Count : 0;
+
+            string counts = generalCount + " Android general settings, " + managerCount + " manager, "
+                            + loaderCount + " OpenXR loader in " + SettingsAssetPath;
+
+            if (generalCount != 1 || managerCount != 1 || loaderCount != 1)
+            {
+                return new StepResult(stepName, Status.Fail,
+                    counts + ". The configuration must reuse the existing Android general settings and manager "
+                    + "instead of adding another pair, and must leave exactly one OpenXR loader assigned.");
+            }
+
+            PropertyInfo assignedSettings = generalType.GetProperty("AssignedSettings", BindingFlags.Public | BindingFlags.Instance);
+            object assigned = assignedSettings != null ? assignedSettings.GetValue(general, null) : null;
+            if (assigned == null || !ReferenceEquals(assigned, manager))
+            {
+                return new StepResult(stepName, Status.Fail,
+                    counts + ", but the general settings does not point at that manager; the XR configuration "
+                    + "is not wired the way the configuration step reports.");
+            }
+
+            if (loaderType != null && loaders[0] != null && !loaderType.IsInstanceOfType(loaders[0]))
+            {
+                return new StepResult(stepName, Status.Fail,
+                    counts + ", but the assigned loader is not an OpenXR loader.");
+            }
+
+            return new StepResult(stepName, Status.Pass, counts + ", and the general settings points at that manager.");
         }
 
         /// <summary>

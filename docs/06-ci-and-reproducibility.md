@@ -93,14 +93,20 @@ showed exactly which:
 | `Assets/XR/Settings/OpenXR Package Settings.asset` | one setting (`m_optimizeBufferDiscards`) is written differently by the configuration pass |
 | `Assets/XR/XRGeneralSettingsPerBuildTarget.asset` | see below: the configuration pass adds a second Android XR manager and general settings pair when the asset already exists |
 
-The last one is a defect this task did not fix, and the reason the committed copy is run 16's rather
-than run 17's. `XrConfiguration.Apply` asks XR Management for the Android general settings, creates
-a new manager unconditionally, and in run 17 the lookup returned null even though the committed asset
-already had an Android entry, so the run appended a second "Android XR Manager Settings" and
-"Android XR General Settings" pair and repointed the build target at it. The build stayed green (one
-loader, 35 features, 4 enabled), but committing run 17's copy would bake the duplicate in and every
-later run would add another. The fix belongs in `XrConfiguration` (reuse the existing manager and
-find the existing general settings before creating either), it can only be tested by a CI run, and it
-is not part of this task; the duplicate is recorded here so it is not discovered later as a mystery.
+The last one was a defect, and it is fixed in `XrConfiguration`. `Apply` asked XR Management for the
+Android general settings, got null even though the committed asset already had an Android entry
+(run 17), and created a new manager unconditionally, so the run appended a second "Android XR
+Manager Settings" and "Android XR General Settings" pair and repointed the build target at it. The
+build stayed green (one loader, 35 features, 4 enabled), but committing run 17's copy would have
+baked the duplicate in and every later run would have added another. That is why the committed copy
+of `XRGeneralSettingsPerBuildTarget.asset` is run 16's.
+
+`Apply` now reads the asset for the existing Android general settings when the package's own lookup
+returns null, reuses the manager that general settings already points at, and leaves an OpenXR
+loader that is already assigned alone. A new step, "XR settings hold one Android manager", fails the
+run when the asset holds more than one general settings or more than one manager, when the manager
+does not carry exactly one OpenXR loader, or when the general settings does not point at that
+manager. The duplicate cannot come back without a red run.
+
 The URP global settings asset has the same shape of problem for a smaller reason: it is recreated per
 session because the run never collects it.

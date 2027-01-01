@@ -45,6 +45,7 @@ namespace MEHR.Foundation.Editor
 
             report.steps.Add(UrpConfiguration.Apply());
             report.steps.Add(XrConfiguration.Apply());
+            report.steps.Add(XrConfiguration.VerifySingleAndroidManager());
             report.steps.Add(AndroidConfiguration.Apply());
             report.steps.Add(CreateFoundationScene());
             report.steps.Add(AxisInterchangeValidation.Validate(OutputDirectory));
