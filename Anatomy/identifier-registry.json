@@ -131,6 +131,18 @@
       "kind": "ENV",
       "meaning": "the standard operating room environment",
       "status": "reserved"
+    },
+    {
+      "identifier": "MEHR-ASM-AR-ABD-ILIOCAECAL-ARCADE",
+      "kind": "ASM",
+      "meaning": "the ileocaecal arterial arcade",
+      "status": "reserved"
+    },
+    {
+      "identifier": "MEHR-ASM-NE-ABD-AUTONOMIC",
+      "kind": "ASM",
+      "meaning": "the abdominal autonomic nerve supply",
+      "status": "reserved"
     }
   ]
 }

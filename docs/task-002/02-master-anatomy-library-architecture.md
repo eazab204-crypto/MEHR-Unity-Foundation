@@ -33,7 +33,7 @@ Master Anatomy Library
 ├── L1  Structure assets         <AnatomicalId>_LOD0..2.glb  + interaction mesh
 ├── L2  Assemblies               named groups of structures that belong together
 │                                 (e.g. GI-ABD-CAECUM-ASSEMBLY: caecum + appendix + ileocaecal junction)
-├── L3  Systems                  region-scoped collections (GI-ABD, VS-ABD, NS-LUMB, SK-PELV ...)
+├── L3  Systems                  region-scoped collections (GI-ABD, AR-ABD, NE-ABD, SK-PELV ...)
 ├── L4  Scenario sets            the declared working set of a scenario (ScenarioAssetSet)
 └── L5  Shared environment       OR shell, instruments, lighting rigs, UI anchors (not anatomy)
 ```
@@ -76,20 +76,14 @@ structures:
   - MEHR-GI-ABD-APPENDIX-00
   - MEHR-GI-ABD-ILEUM-TERMINAL-00
 requires:                      # assemblies or shared assets this one cannot do without
-  - MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE
+  - MEHR-ASM-AR-ABD-ILIOCAECAL-ARCADE
 optional:
-  - MEHR-ASM-NS-ABD-AUTONOMIC
+  - MEHR-ASM-NE-ABD-AUTONOMIC
 ```
 
 `requires` is a directed edge. The loader closes the graph transitively before loading, so a
 scenario cannot end up with an appendix and no blood supply because someone forgot a line.
 
-*Open, 2 January 2027: two identifiers in the example above use system codes the vocabulary of
-deliverable 3 does not define. `VS` and `NS` do not exist there; the vocabulary has `AR` and `VE` for
-arterial and venous and `NE` for nervous. The identifier registry (`Anatomy/identifier-registry.json`)
-therefore does not reserve `MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE` or `MEHR-ASM-NS-ABD-AUTONOMIC`, and the
-foundation run fails on either. Settling it is an owner decision: add the two codes to the
-vocabulary, or correct the two identifiers.*
 
 ### 4.2 Load pipeline
 
@@ -116,8 +110,9 @@ production anatomical asset is created; the accepted Task 001 foundation is not 
 | --- | --- | --- |
 | `mehr.core` | scripts, shaders, shared materials, UI | always resident, small |
 | `mehr.anat.gi-abd` | GI abdominal structures, all LODs | one system per group keeps a system load to one bundle |
-| `mehr.anat.vs-abd` | abdominal vessels | loaded when a scenario needs supply anatomy |
-| `mehr.anat.ns-...` | nerves | as above |
+| `mehr.anat.ar-abd` | abdominal arteries | loaded when a scenario needs supply anatomy |
+| `mehr.anat.ve-abd` | abdominal veins | as above |
+| `mehr.anat.ne-...` | nerves | as above |
 | `mehr.asm.*` | assemblies that combine several structures | only when an assembly crosses system groups |
 | `mehr.env.or` | operating room shell, instruments | scenario-independent |
 | `mehr.scen.appendectomy` | scenario definition, layout, UI anchors | never contains anatomy |

@@ -68,12 +68,12 @@ namespace MEHR.Foundation.Editor
                        && assembly.RegionCode == "ABD"
                        && assembly.StructureCode == "ILEOCAECAL"
                        && assembly.VariantIndex == -1
-                       && AnatomicalId.TryParse("MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE", out assemblyWithHyphen)
+                       && AnatomicalId.TryParse("MEHR-ASM-AR-ABD-ILIOCAECAL-ARCADE", out assemblyWithHyphen)
                        && assemblyWithHyphen.Kind == AnatomicalIdKind.Assembly
-                       && assemblyWithHyphen.SystemCode == "VS"
+                       && assemblyWithHyphen.SystemCode == "AR"
                        && assemblyWithHyphen.RegionCode == "ABD"
                        && assemblyWithHyphen.StructureCode == "ILIOCAECAL-ARCADE"
-                       && AnatomicalId.TryParse("MEHR-ASM-NS-ABD-AUTONOMIC", out secondAssembly)
+                       && AnatomicalId.TryParse("MEHR-ASM-NE-ABD-AUTONOMIC", out secondAssembly)
                        && secondAssembly.Kind == AnatomicalIdKind.Assembly
                        && AnatomicalId.TryParse("MEHR-SCN-OPEN-APPENDECTOMY", out scenario)
                        && scenario.Kind == AnatomicalIdKind.Scenario
