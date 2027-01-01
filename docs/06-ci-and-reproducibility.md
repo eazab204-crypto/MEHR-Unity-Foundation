@@ -75,9 +75,32 @@ is what the run actually applied, read back from the editor, not what the source
 
 Artifacts expire after 14 days. The repository copy does not. On 1 January 2027 the configured
 project from run 16 (`9cbc6b3`, both jobs green, artifact produced 2026-12-25T23:13Z) was committed
-to the repository unchanged, and that commit is the state a clone opens. A later run regenerates the
-same set from the committed sources; when a run changes it, the changed files are committed the same
-way, so the repository never describes a project it does not contain.
+to the repository unchanged, and that commit is the state a clone opens. Run 17 (53195545105,
+`6236d32`) then opened exactly that committed project and built it green, so the committed copy is
+proven buildable end to end and not merely described.
 
 Not committed, and excluded by `.gitignore`: the APK, `Build/`, `Library/`, `Temp/` and `ci-out/`.
 The run produced no custom materials; the scene uses Unity's built-in skybox and light cookie only.
+
+**What a run rewrites.** The editor scripts configure the project rather than reading a frozen
+configuration, so a run ends with four files different from the ones it started with, and run 17
+showed exactly which:
+
+| File | What changes between runs |
+| --- | --- |
+| `Assets/MEHR/Scenes/MEHR_Foundation.unity` | the scene is rebuilt each run: same three objects, new local file IDs and object order |
+| `ProjectSettings/GraphicsSettings.asset` | the URP global settings entry points at a GUID Unity creates per editor session; that asset is created by URP inside the editor and is not collected by the run |
+| `Assets/XR/Settings/OpenXR Package Settings.asset` | one setting (`m_optimizeBufferDiscards`) is written differently by the configuration pass |
+| `Assets/XR/XRGeneralSettingsPerBuildTarget.asset` | see below: the configuration pass adds a second Android XR manager and general settings pair when the asset already exists |
+
+The last one is a defect this task did not fix, and the reason the committed copy is run 16's rather
+than run 17's. `XrConfiguration.Apply` asks XR Management for the Android general settings, creates
+a new manager unconditionally, and in run 17 the lookup returned null even though the committed asset
+already had an Android entry, so the run appended a second "Android XR Manager Settings" and
+"Android XR General Settings" pair and repointed the build target at it. The build stayed green (one
+loader, 35 features, 4 enabled), but committing run 17's copy would bake the duplicate in and every
+later run would add another. The fix belongs in `XrConfiguration` (reuse the existing manager and
+find the existing general settings before creating either), it can only be tested by a CI run, and it
+is not part of this task; the duplicate is recorded here so it is not discovered later as a mystery.
+The URP global settings asset has the same shape of problem for a smaller reason: it is recreated per
+session because the run never collects it.

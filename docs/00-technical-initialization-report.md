@@ -31,11 +31,17 @@ pass, and an Android APK builds with **0 errors and 0 warnings**, producing a 35
 file. That APK is a foundation build: a camera, a key light and the canonical origin, nothing
 clinical. It proves the pipeline, not the surgery.
 
-**The one caveat.** In the OpenXR evidence line the report also prints a loader count that reads
-zero. That number is a defect in the probe I use to count it, not in the project: the OpenXR loader
-is stored as a separate asset referenced by id, so counting objects inside the settings file finds
-none. The saved project files themselves show the loader assigned for Android, and that is what the
-PASS rests on. The probe is fixed in the repository and the next run will print the true count.
+**The one caveat, now closed.** In the OpenXR evidence line the report also printed a loader count
+that read zero. That number was a defect in the probe I use to count it, not in the project: the
+OpenXR loader is stored as a separate asset referenced by id, so counting objects inside the
+settings file found none. The saved project files themselves show the loader assigned for Android,
+and that is what the PASS rested on. The probe was fixed in `2ca2226`, and run 17 (53195545105,
+1 January 2027, head `6236d32`) printed the true count: "OpenXR loader attached (1 loader(s),
+through XR Management)", with 35 features present and 4 enabled.
+
+The self-check count is now 10 rather than 7. Three checks were added on 1 January 2027 for the
+Task 002 identifier grammar (object-class identifiers, hyphenated structure codes) and for the
+metadata revision forms; run 17 passed all ten.
 
 **What is next.** Task 002, the anatomical production standards and master anatomy library
 architecture, starting from the decisions listed in `docs/07-decisions-required.md`. The foundation
@@ -175,9 +181,10 @@ Two different measurements were quoted for the same build, and they are not the 
 
 The two are not the same quantity, and they do not move together: across three green runs of three
 consecutive commits (`2ca2226`, `f466425`, `9cbc6b3`) the APK file measured 35,379,835, 35,379,807
-and 35,379,831 bytes, while Unity's total measured 689,601,432, 689,509,183 and 689,509,207 bytes. The APK's own uncompressed contents measure
-106,021,409 bytes across 447 entries, which is neither figure, so the Unity total is not an
-uncompressed APK either. It is build accounting over everything the build produced.
+and 35,379,831 bytes, while Unity's total measured 689,601,432, 689,509,183 and 689,509,207 bytes.
+The APK's own uncompressed contents measure 106,021,409 bytes across 447 entries, which is neither
+figure, so the Unity total is not an uncompressed APK either. It is build accounting over everything
+the build produced.
 
 An earlier version of this report quoted the Unity figure and called it the APK size. That was
 wrong: the APK a headset installs is 35,379,831 bytes on the latest run, and 689,509,207 bytes is
