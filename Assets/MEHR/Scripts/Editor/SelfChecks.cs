@@ -36,15 +36,117 @@ namespace MEHR.Foundation.Editor
                 AnatomicalId a;
                 AnatomicalId b;
                 AnatomicalId c;
+                AnatomicalId d;
+                AnatomicalId e;
                 return !AnatomicalId.TryParse("MEHR-GI-ABD-APPENDIX-1", out a)
                        && !AnatomicalId.TryParse("mehr-gi-abd-appendix-00", out b)
-                       && !AnatomicalId.TryParse(string.Empty, out c);
+                       && !AnatomicalId.TryParse(string.Empty, out c)
+                       && !AnatomicalId.TryParse("MEHR-ASM-", out d)
+                       && !AnatomicalId.TryParse("MEHR-GI-ABD-APPENDIX-00-EXTRA", out e);
             }, ref failed);
 
             passed += Check(rows, "AnatomicalId variant index is preserved", delegate
             {
                 AnatomicalId id = AnatomicalId.Create("AR", "ABD", "SMA", 7);
                 return id.VariantIndex == 7 && id.ToString() == "MEHR-AR-ABD-SMA-07";
+            }, ref failed);
+
+            passed += Check(rows, "AnatomicalId accepts the Task 002 object-class identifiers", delegate
+            {
+                // The five object-class identifiers the Task 002 documents define
+                // (docs/task-002/03 section 2 and docs/task-002/02 section 4).
+                AnatomicalId assembly;
+                AnatomicalId assemblyWithHyphen;
+                AnatomicalId secondAssembly;
+                AnatomicalId scenario;
+                AnatomicalId environment;
+
+                return AnatomicalId.TryParse("MEHR-ASM-GI-ABD-ILEOCAECAL", out assembly)
+                       && assembly.Kind == AnatomicalIdKind.Assembly
+                       && assembly.ObjectClassCode == "ASM"
+                       && assembly.SystemCode == "GI"
+                       && assembly.RegionCode == "ABD"
+                       && assembly.StructureCode == "ILEOCAECAL"
+                       && assembly.VariantIndex == -1
+                       && AnatomicalId.TryParse("MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE", out assemblyWithHyphen)
+                       && assemblyWithHyphen.Kind == AnatomicalIdKind.Assembly
+                       && assemblyWithHyphen.SystemCode == "VS"
+                       && assemblyWithHyphen.RegionCode == "ABD"
+                       && assemblyWithHyphen.StructureCode == "ILIOCAECAL-ARCADE"
+                       && AnatomicalId.TryParse("MEHR-ASM-NS-ABD-AUTONOMIC", out secondAssembly)
+                       && secondAssembly.Kind == AnatomicalIdKind.Assembly
+                       && AnatomicalId.TryParse("MEHR-SCN-OPEN-APPENDECTOMY", out scenario)
+                       && scenario.Kind == AnatomicalIdKind.Scenario
+                       && scenario.SystemCode == string.Empty
+                       && scenario.RegionCode == string.Empty
+                       && scenario.StructureCode == "OPEN-APPENDECTOMY"
+                       && AnatomicalId.TryParse("MEHR-ENV-OR-STANDARD", out environment)
+                       && environment.Kind == AnatomicalIdKind.Environment
+                       && environment.StructureCode == "OR-STANDARD"
+                       && AnatomicalId.CreateObjectClass("SCN", "OPEN", "APPENDECTOMY").ToString() == "MEHR-SCN-OPEN-APPENDECTOMY";
+            }, ref failed);
+
+            passed += Check(rows, "AnatomicalId accepts hyphenated structure codes", delegate
+            {
+                AnatomicalId id = AnatomicalId.Create("AR", "ABD", "ILIOCAECAL-ARCADE", 0);
+                AnatomicalId variant = AnatomicalId.Create("GI", "ABD", "MESO-APPENDIX", 1);
+                // The hyphenated structure identifier the Task 002 architecture document uses.
+                AnatomicalId documented;
+                bool documentedParses = AnatomicalId.TryParse("MEHR-GI-ABD-ILEUM-TERMINAL-00", out documented)
+                                        && documented.Kind == AnatomicalIdKind.Structure
+                                        && documented.SystemCode == "GI"
+                                        && documented.RegionCode == "ABD"
+                                        && documented.StructureCode == "ILEUM-TERMINAL"
+                                        && documented.VariantIndex == 0;
+                return documentedParses
+                       && id.IsValid
+                       && id.Kind == AnatomicalIdKind.Structure
+                       && id.ToString() == "MEHR-AR-ABD-ILIOCAECAL-ARCADE-00"
+                       && id.StructureCode == "ILIOCAECAL-ARCADE"
+                       && id.VariantIndex == 0
+                       && variant.ToString() == "MEHR-GI-ABD-MESO-APPENDIX-01"
+                       && variant.VariantIndex == 1;
+            }, ref failed);
+
+            passed += Check(rows, "Metadata revision accepts the documented integer and the current string form", delegate
+            {
+                AnatomicalAssetMetadata metadata = ScriptableObject.CreateInstance<AnatomicalAssetMetadata>();
+
+                metadata.revision = "1";
+                bool integerAccepted = metadata.HasValidRevision;
+                int number;
+                bool numberRead = metadata.TryGetRevisionNumber(out number) && number == 1;
+
+                metadata.revision = "12";
+                bool secondIntegerAccepted = metadata.HasValidRevision;
+
+                metadata.revision = "0.1.0";
+                bool dottedAccepted = metadata.HasValidRevision;
+                bool dottedHasNoNumber = !metadata.TryGetRevisionNumber(out number);
+
+                metadata.revision = "1.2";
+                bool shortDottedAccepted = metadata.HasValidRevision;
+
+                metadata.revision = "not-a-revision";
+                bool wordRejected = !metadata.HasValidRevision;
+
+                metadata.revision = "0.1.0.0.0";
+                bool tooManyPartsRejected = !metadata.HasValidRevision;
+
+                metadata.revision = string.Empty;
+                bool emptyRejected = !metadata.HasValidRevision;
+
+                Object.DestroyImmediate(metadata);
+
+                return integerAccepted
+                       && numberRead
+                       && secondIntegerAccepted
+                       && dottedAccepted
+                       && dottedHasNoNumber
+                       && shortDottedAccepted
+                       && wordRejected
+                       && tooManyPartsRejected
+                       && emptyRejected;
             }, ref failed);
 
             passed += Check(rows, "MEHR-CS-1 maps anatomical coordinates to world axes", delegate
