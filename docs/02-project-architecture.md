@@ -11,6 +11,7 @@ Packages/          package manifest and lock file, as the build resolved them
 ProjectSettings/   version-controlled project settings
 Blender/           headless asset pipeline: scripts and pinned version
 docs/              architecture and decision documents
+Anatomy/           anatomy records and the identifier registry (records only, no assets)
 tools/ci/          CI helper scripts
 .github/workflows/ CI
 ```
@@ -23,8 +24,7 @@ tools/ci/          CI helper scripts
 Assets/MEHR/
   Art/
     Anatomy/
-      Skeleton/  Organs/  Arteries/  Veins/  Nerves/
-      Lymphatics/  Muscles/  Fascia/  Peritoneum/
+      <SYS>/<REG>/         one folder per system and region, for example GI/ABD/
     Instruments/
     Environments/
     Shared/Materials/  Shared/Textures/  Shared/Interchange/
@@ -47,13 +47,16 @@ produced by later tasks. The project configuration is no longer empty: `Settings
 `Assets/XR/`, `Assets/MEHR/Art/Shared/Interchange/` and `ProjectSettings/` hold what the build
 applied, committed from run 16's evidence artifact on 1 January 2027 (`docs/06` section 7).
 
-Two asset layouts are documented and they do not agree yet. This document describes the Task 001
-skeleton, which files art by category (`Art/Anatomy/Organs`, `Art/Anatomy/Arteries`, and so on);
-`docs/task-002/04` section 5 places production assets by system and region
-(`Art/Anatomy/<SYS>/<REG>/`), and `docs/task-002/03` section 5 does the same for records. No
-production asset exists yet, so nothing has had to choose. Task 003 must settle which layout the
-first asset uses before it lands; until then the category folders are the skeleton and the
-system/region tree is the plan.
+Anatomy is filed by system and region, not by category: `Art/Anatomy/<SYS>/<REG>/` for assets and
+`Anatomy/<SYS>/<REG>/` for records, with `<SYS>` and `<REG>` taken from the identifier registry
+(`Anatomy/identifier-registry.json`). The Task 001 category folders (`Organs`, `Arteries`, `Veins`,
+`Nerves`, `Lymphatics`, `Muscles`, `Skeleton`, `Fascia`, `Peritoneum`) are retired: the category a
+structure belongs to is carried in its record, never in its path.
+
+Storage location, anatomical classification and official identity are three separate things. The
+folder says where a file is, the `category` field says what the structure is, and the identifier
+says which structure it is; none of the three is inferred from another, and moving a file never
+changes its identifier.
 
 ## 3. Separation that matters
 

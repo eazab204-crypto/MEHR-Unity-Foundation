@@ -1,0 +1,51 @@
+{
+  "registryVersion": "1.0.0",
+  "status": "official",
+  "decidedBy": "Esmail Medhat Azab",
+  "decidedOn": "2027-01-01",
+  "authority": "docs/task-002/03-anatomical-identification-and-metadata.md, section 2",
+  "grammar": "MEHR-{SYS}-{REG}-{STRUCTURE}-{VARIANT}",
+  "rules": [
+    "An identifier is immutable: a renamed structure keeps its identifier and gains a new display name.",
+    "An identifier is never reused: a retired identifier stays retired.",
+    "An identifier is never derived from an asset path, a Unity object name or a folder.",
+    "Adding or changing an entry is a recorded decision, not an edit in passing: the change names the entry, the reason and the date.",
+    "Storage location, anatomical classification and official identity are three separate things. The folder a file sits in, the category an asset carries and the identifier it holds are recorded separately, and none of them is inferred from another."
+  ],
+  "systems": [
+    { "code": "GI", "name": "gastrointestinal" },
+    { "code": "AR", "name": "arterial" },
+    { "code": "VE", "name": "venous" },
+    { "code": "LY", "name": "lymphatic" },
+    { "code": "NE", "name": "nervous" },
+    { "code": "SK", "name": "skeletal" },
+    { "code": "MU", "name": "muscular" },
+    { "code": "FA", "name": "fascia and connective tissue" },
+    { "code": "PE", "name": "peritoneum" },
+    { "code": "UG", "name": "urogenital" },
+    { "code": "RS", "name": "respiratory" },
+    { "code": "EN", "name": "endocrine" },
+    { "code": "CV", "name": "cardiac" }
+  ],
+  "regions": [
+    { "code": "ABD", "name": "abdomen" },
+    { "code": "THX", "name": "thorax" },
+    { "code": "PEL", "name": "pelvis" },
+    { "code": "HND", "name": "hand" },
+    { "code": "LIM", "name": "limb" },
+    { "code": "HNK", "name": "head and neck" },
+    { "code": "WHO", "name": "whole body" }
+  ],
+  "objectClassPrefixes": [
+    { "code": "ASM", "name": "assembly", "meaning": "a named group of structures" },
+    { "code": "SCN", "name": "scenario", "meaning": "a surgical scenario" },
+    { "code": "ENV", "name": "environment", "meaning": "a scene environment" }
+  ],
+  "reserved": [
+    { "identifier": "MEHR-SCN-OPEN-APPENDECTOMY", "kind": "SCN", "meaning": "the first scenario: open appendectomy through McBurney's incision", "status": "reserved" },
+    { "identifier": "MEHR-ASM-GI-ABD-ILEOCAECAL", "kind": "ASM", "meaning": "caecum, appendix and ileocaecal junction as one assembly", "status": "reserved" },
+    { "identifier": "MEHR-ASM-VS-ABD-ILIOCAECAL-ARCADE", "kind": "ASM", "meaning": "the ileocaecal arterial arcade", "status": "reserved" },
+    { "identifier": "MEHR-ASM-NS-ABD-AUTONOMIC", "kind": "ASM", "meaning": "the abdominal autonomic nerve supply", "status": "reserved" },
+    { "identifier": "MEHR-ENV-OR-STANDARD", "kind": "ENV", "meaning": "the standard operating room environment", "status": "reserved" }
+  ]
+}

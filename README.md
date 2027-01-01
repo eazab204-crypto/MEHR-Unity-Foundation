@@ -22,6 +22,7 @@ nothing: no scene, script, model or setting from any earlier MEHR Unity work is 
 | `ProjectSettings` | the project settings the build applies, and the editor version pinned to 6000.0.85f2 |
 | `Blender` | headless asset pipeline, pinned Blender 4.2.9 LTS |
 | `docs` | the Task 001 documents, and the Task 002 documents under `docs/task-002/` |
+| `Anatomy` | the anatomy records by system and region, and `identifier-registry.json`, the official identity table |
 | `LICENSE` | All rights reserved, Esmail Medhat Azab |
 | `.github/workflows` | the CI that configures, validates and builds the project |
 
@@ -60,7 +61,7 @@ Required repository secrets: `UNITY_EMAIL`, `UNITY_PASSWORD`.
 5. `docs/05-blender-pipeline.md` and `docs/06-ci-and-reproducibility.md` - how assets and builds
    are produced reproducibly.
 6. `docs/07-decisions-required.md` - the owner decisions, which of them are settled and which are
-   still open.
+   still open. `Anatomy/README.md` states the identity and layout rules that follow from them.
 7. `docs/task-002/01` to `07` - the anatomy production standards, the library architecture, the
    identifier and metadata contract, the Blender to Unity pipeline, clinical validation and
    provenance, the Quest 3 performance strategy, and the Task 002 technical report.

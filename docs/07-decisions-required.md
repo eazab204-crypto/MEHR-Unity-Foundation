@@ -5,7 +5,7 @@ answered others, and some are still open. Each item below keeps its original tex
 status as it stands on 1 January 2027. Where a decision is settled, the record that settled it is
 named; nothing here is settled by assumption.
 
-**Summary: four of the ten are settled (#3, #4, #6, #9), three are partly settled (#1, #7, #8), two
+**Summary: five of the ten are settled (#3, #4, #6, #8, #9), two are partly settled (#1, #7), two
 are open (#2, #5), and #10 no longer applies because the repository is public.**
 
 | # | Decision | Status |
@@ -17,7 +17,7 @@ are open (#2, #5), and #10 no longer applies because the repository is public.**
 | 5 | Android target SDK policy | Open |
 | 6 | Scenario loading implementation | Settled (D7) |
 | 7 | Anatomical review path | Partly settled (D1) |
-| 8 | Structure identifier table | Partly settled |
+| 8 | Structure identifier table | Settled |
 | 9 | Source and licensing policy | Settled (D2, D3) |
 | 10 | Actions budget | No longer applies |
 
@@ -82,12 +82,12 @@ identifier is not immutable.
 8. **Structure identifier table.** The system and region codes in the identifier format need
    approval before Task 002 issues identifiers that are meant to be immutable.
 
-   **Status: partly settled.** The vocabularies are defined in `docs/task-002/03` section 2 (system
-   codes GI, AR, VE, LY, NE, SK, MU, FA, PE, UG, RS, EN, CV; region codes ABD, THX, PEL, HND, LIM,
-   HNK, WHO) and the owner accepted Task 002 including that document on 29 December 2026. A separate
-   approval of the table as the immutable register is not recorded, and the code now accepts those
-   codes and the reserved object-class prefixes without treating any code as wrong by grammar
-   alone.
+   **Status: settled by the owner on 1 January 2027.** The table is now the official, fixed
+   identifier registry, versioned in the repository at `Anatomy/identifier-registry.json`, with the
+   system codes, region codes and object-class prefixes of `docs/task-002/03` section 2. Changing an
+   entry is a recorded decision, not an edit in passing. Storage location, anatomical classification
+   and official identity are recorded separately and none is inferred from another, and the
+   foundation run fails when an identifier the project uses is not in the registry.
 
 9. **Source and licensing policy for anatomy.** The foundation assumes every structure carries
    source and licence records with a commercial-use flag. Whether MEHR produces anatomy from

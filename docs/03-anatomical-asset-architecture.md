@@ -29,7 +29,8 @@ Task 002 extends the same grammar without changing the shape of a structure iden
 vocabularies grow, a structure code may itself be hyphenated, and three reserved prefixes name
 object classes rather than structures (`MEHR-ASM-` assembly, `MEHR-SCN-` scenario, `MEHR-ENV-`
 environment). The runtime contract `AnatomicalId` accepts both shapes; the grammar is written out in
-`docs/task-002/03` section 2.
+`docs/task-002/03` section 2, and the codes themselves are fixed in the identifier registry at
+`Anatomy/identifier-registry.json`, which is the official table since 1 January 2027.
 
 Rules:
 

@@ -50,6 +50,7 @@ namespace MEHR.Foundation.Editor
             report.steps.Add(CreateFoundationScene());
             report.steps.Add(AxisInterchangeValidation.Validate(OutputDirectory));
             report.steps.Add(SelfChecks.Run(report.validation));
+            report.steps.Add(AnatomyLayoutCheck.Run());
             report.steps.Add(SnapshotEffectiveSettings());
             report.steps.Add(ReadBlenderReport());
 
