@@ -176,6 +176,22 @@ jobs:
           sudo apt-get clean || true
           df -h /
 
+      - name: Prepare the editor directory
+        run: |
+          set -euo pipefail
+          # The cache action restores as the runner user, so the target has to exist and be writable
+          # before the restore; the Hub would create it with sudo otherwise.
+          sudo mkdir -p /opt/unity/editors
+          sudo chown -R "$(id -u):$(id -g)" /opt/unity
+
+      - name: Restore the pinned editor from cache
+        uses: actions/cache@v5
+        with:
+          path: /opt/unity/editors
+          # Exact key and no restore-keys: a hit is this editor version and changeset and nothing
+          # else, and a version bump misses by construction rather than restoring a neighbour.
+          key: unity-editor-${{ env.UNITY_VERSION }}-${{ env.UNITY_CHANGESET }}-android-v1
+
       - name: Install Unity Hub and the pinned editor with Android support
         run: |
           set -euo pipefail
@@ -192,11 +208,34 @@ jobs:
           test -x /usr/lib/unityhub/unityhub-bin
           sudo mkdir -p /opt/unity/editors
           sudo chown -R "$(id -u):$(id -g)" /opt/unity
-          xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --set /opt/unity/editors/
-          timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
-            install --version "${UNITY_VERSION}" --changeset "${UNITY_CHANGESET}" 2>&1 | tee /tmp/hub-install-editor.log
-          timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
-            install-modules --version "${UNITY_VERSION}" --module android --childModules 2>&1 | tee /tmp/hub-install-android.log
+          # A restored cache is used only when the editor inside it reports exactly the pinned
+          # version. Anything else is deleted and installed from Unity's distribution, so a stale or
+          # partial cache costs time and never correctness.
+          CACHED_EDITOR=no
+          if [ -x "${UNITY_PATH}/Editor/Unity" ]; then
+            CACHED_VERSION="$("${UNITY_PATH}/Editor/Unity" -version 2>/dev/null | head -1 || true)"
+            case "${CACHED_VERSION}" in
+              *"${UNITY_VERSION}"*)
+                echo "cached editor in use: ${CACHED_VERSION}"
+                CACHED_EDITOR=yes
+                ;;
+              *)
+                echo "the cached editor reports '${CACHED_VERSION:-<empty>}', not ${UNITY_VERSION}; discarding it and installing the pinned editor"
+                sudo rm -rf /opt/unity/editors
+                sudo mkdir -p /opt/unity/editors
+                sudo chown -R "$(id -u):$(id -g)" /opt/unity
+                ;;
+            esac
+          else
+            echo "no cached editor at ${UNITY_PATH}; installing the pinned editor"
+          fi
+          if [ "${CACHED_EDITOR}" != "yes" ]; then
+            xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless install-path --set /opt/unity/editors/
+            timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
+              install --version "${UNITY_VERSION}" --changeset "${UNITY_CHANGESET}" 2>&1 | tee /tmp/hub-install-editor.log
+            timeout --kill-after=1m 1800 xvfb-run -a /usr/lib/unityhub/unityhub-bin --no-sandbox --headless \
+              install-modules --version "${UNITY_VERSION}" --module android --childModules 2>&1 | tee /tmp/hub-install-android.log
+          fi
           # Resolve the editor the Hub actually installed rather than trusting one fixed path: a
           # different install root is a valid success, not a failure. Report which root was used.
           UNITY_EXE=""
@@ -230,6 +269,8 @@ jobs:
             echo "editor -version printed nothing; the version is checked from the editor API in the foundation report"
           fi
           du -sh "${EDITOR_ROOT}" || true
+          du -sh "${EDITOR_ROOT}"/Editor/Data/PlaybackEngines/* 2>/dev/null || true
+          echo "editor cache: ${CACHED_EDITOR}" 
           ls "${EDITOR_ROOT}/Editor/Data/PlaybackEngines"
 
       - name: Activate the Unity licence
