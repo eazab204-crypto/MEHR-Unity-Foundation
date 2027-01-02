@@ -21,7 +21,8 @@ says so.
 | --- | --- | --- |
 | Addressables pinned and configured | Build Verified | settings, core group and labels are created and verified in the run |
 | Addressables content build | Build Verified | the build runs; it packs no content because the library is empty |
-| Addressables runtime load and release | Implemented | the loader compiles and is the production path; no bundle has ever been loaded |
+| Addressables runtime load and release | Automated Test Verified | the loader loads and releases the labelled fixture in the editor session; the fixture is a cube, not anatomy |
+| A built bundle loaded on a device | not verified | no hardware, and nothing here claims it |
 | Metadata validation | Automated Test Verified | 15 metadata assertions plus the data gate |
 | Deterministic generation | Automated Test Verified | signature-based, second pass writes nothing |
 | Registry integration | Automated Test Verified | the Task 001 gate runs again over generated assets |
@@ -45,9 +46,12 @@ measured and on what.
 1. **The library is empty.** Every anatomy row passes vacuously. The checks are proven against
    fixtures, and the report says "0 record(s)" rather than implying coverage of content that does not
    exist.
-2. **No addressable anatomy.** Groups beyond `mehr.core` do not exist yet, by design.
-3. **The runtime loader is unexercised.** Batch mode cannot prove a real bundle load and release
-   without a player; that stays unverified until content exists and a device is available.
+2. **No addressable anatomy.** The only addressable content is one labelled cube fixture standing
+   in for a structure. The `mehr.anat.gi-abd` group exists because the fixture occupies it, and it
+   holds nothing else.
+3. **The loader is exercised in the editor, not on a device.** Loading runs through Addressables in
+   the editor session, which proves the handle lifecycle and the residency rules. A bundle built by
+   the content build being loaded and released in a player stays unverified until there is hardware.
 4. **The lock file needs two runs.** Resolution and stability are separate facts, and the second run
    is the one that proves stability.
 5. **The anatomy job is dispatch only.** No path filter, no push trigger. A dispatch that clears

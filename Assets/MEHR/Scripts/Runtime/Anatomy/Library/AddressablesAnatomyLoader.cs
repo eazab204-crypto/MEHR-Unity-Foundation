@@ -65,6 +65,32 @@ namespace MEHR.Core.Anatomy.Library
             return handle.Status != AsyncOperationStatus.Failed;
         }
 
+        /// <summary>
+        /// Blocks until every outstanding handle has resolved. Loading on a device is asynchronous
+        /// and this is not called per frame; it exists so activation can be a synchronous decision
+        /// ("the required set is resident or the scenario did not start") rather than a hope.
+        /// </summary>
+        public void Settle()
+        {
+            List<string> pending = new List<string>();
+            foreach (KeyValuePair<string, AsyncOperationHandle<GameObject>> pair in handles)
+            {
+                if (pair.Value.Status == AsyncOperationStatus.None)
+                {
+                    pending.Add(pair.Key);
+                }
+            }
+
+            for (int i = 0; i < pending.Count; i++)
+            {
+                AsyncOperationHandle<GameObject> handle;
+                if (handles.TryGetValue(pending[i], out handle))
+                {
+                    handle.WaitForCompletion();
+                }
+            }
+        }
+
         public void Release(string anatomicalId)
         {
             AsyncOperationHandle<GameObject> handle;

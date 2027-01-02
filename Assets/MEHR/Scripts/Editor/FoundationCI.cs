@@ -63,6 +63,10 @@ namespace MEHR.Foundation.Editor
             // loaded here, and asks for a rebuild instead.
             report.steps.Add(XrConfiguration.LoadBeforeBuild());
             report.steps.Add(AddressablesConfiguration.Run());
+            // Stage C: one labelled fixture, registered through the naming rules, loaded and
+            // released through the real Addressables loader before the content build packs it.
+            report.steps.Add(AnatomyFixtureContent.Run());
+            report.steps.Add(AnatomyRuntimeLoadingCheck.Run());
             report.steps.Add(AddressablesContentBuild.Run());
 
             // Write the report before the build so a build crash still leaves evidence.

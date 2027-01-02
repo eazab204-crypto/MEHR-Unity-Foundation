@@ -614,6 +614,11 @@ namespace MEHR.Foundation.Editor
 
             public AnatomyLoadState State(string anatomicalId)
             {
+                if (anatomicalId == failFor)
+                {
+                    return AnatomyLoadState.Failed;
+                }
+
                 return loaded.Contains(anatomicalId) ? AnatomyLoadState.Loaded : AnatomyLoadState.NotLoaded;
             }
 
@@ -622,11 +627,15 @@ namespace MEHR.Foundation.Editor
                 requests++;
                 if (anatomicalId == failFor)
                 {
-                    return false;
+                    return true;
                 }
 
                 loaded.Add(anatomicalId);
                 return true;
+            }
+
+            public void Settle()
+            {
             }
 
             public void Release(string anatomicalId)

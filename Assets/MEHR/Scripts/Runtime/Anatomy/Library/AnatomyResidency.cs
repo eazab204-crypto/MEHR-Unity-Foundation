@@ -20,7 +20,15 @@ namespace MEHR.Core.Anatomy.Library
     public interface IAnatomyAssetLoader
     {
         AnatomyLoadState State(string anatomicalId);
+
+        /// <summary>Starts a load. True means the request was accepted, not that the asset is in
+        /// memory: the caller settles the requests and then reads <see cref="State"/>.</summary>
         bool Request(string anatomicalId);
+
+        /// <summary>Blocks until every outstanding request has resolved. A loader that resolves
+        /// immediately implements this as a no-op.</summary>
+        void Settle();
+
         void Release(string anatomicalId);
         int HoldCount(string anatomicalId);
         List<string> Resident();
@@ -105,10 +113,24 @@ namespace MEHR.Core.Anatomy.Library
             plan = loadPlan;
             for (int i = 0; i < loadPlan.required.Count; i++)
             {
-                string id = loadPlan.required[i];
-                if (!Load(id))
+                if (!Load(loadPlan.required[i]))
                 {
-                    error = "required structure '" + id + "' did not load.";
+                    error = "the request for required structure '" + loadPlan.required[i] + "' was refused.";
+                    UnloadAll();
+                    plan = null;
+                    return false;
+                }
+            }
+
+            // The loader is allowed to be asynchronous. Activation is not: when this method returns,
+            // the required set is either resident or the scenario did not start.
+            loader.Settle();
+            for (int i = 0; i < loadPlan.required.Count; i++)
+            {
+                string id = loadPlan.required[i];
+                if (loader.State(id) != AnatomyLoadState.Loaded)
+                {
+                    error = "required structure '" + id + "' did not load (" + loader.State(id) + ").";
                     UnloadAll();
                     plan = null;
                     return false;
@@ -117,8 +139,17 @@ namespace MEHR.Core.Anatomy.Library
 
             for (int i = 0; i < loadPlan.reference.Count; i++)
             {
+                if (!Load(loadPlan.reference[i]))
+                {
+                    Unload(loadPlan.reference[i]);
+                }
+            }
+
+            loader.Settle();
+            for (int i = 0; i < loadPlan.reference.Count; i++)
+            {
                 string id = loadPlan.reference[i];
-                if (!Load(id))
+                if (loader.State(id) != AnatomyLoadState.Loaded)
                 {
                     // Reference content is orientation only: it is dropped, not fatal, and the
                     // report says so because the loader still reports Failed for it.

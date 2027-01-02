@@ -79,7 +79,42 @@ The seam exists so the residency rules are tested against a fake loader that can
 is how the suite proves a required failure stops activation and how it proves a duplicate load cannot
 happen, without a bundle, a headset or a frame of rendering.
 
-## 5. What is verified, and what is not
+## 5. The runtime path, and the one fixture it uses
+
+`AnatomyScenarioLoader` is the runtime entry point: a `ScenarioAssetSet` and an `AnatomicalRegistry`
+go in, the closed set is loaded through the residency manager, and `Report` comes out. It reads the
+Task 001 contracts and changes none of them. Assembly expansion is not repeated at runtime: a
+`ScenarioAssetSet` already holds concrete structure identifiers, so the closure is an authoring and
+build-time question answered by the resolver. The runtime loads the closed set it is given, checks it
+against the registry first, and refuses anything outside it.
+
+To exercise that path for real rather than against a fake, Stage C registers one fixture:
+
+| Item | Value |
+| --- | --- |
+| Asset | `Assets/MEHR/Anatomy/Fixtures/MEHR_TestFixture_Appendix.prefab` |
+| What it is | a cube with a renderer, 5 cm on a side |
+| Address | `MEHR-GI-ABD-APPENDIX-00` |
+| Group | `mehr.anat.gi-abd`, derived from the identifier by `AnatomyAddressablesNames` |
+| Labels | `sys:GI-ABD`, `reg:ABD`, `layer:D1`, `cap:T-interactive`, derived from the fixture record |
+
+It is not anatomy. It carries no measurement, it is not in `Anatomy/`, it is not in the identifier
+registry, and it never enters the generator. Its only purpose is that the address a real structure
+will carry exists once, so the loader can be seen loading and releasing something.
+
+`AnatomyRuntimeLoadingCheck` runs that path in the editor session and reports:
+
+- a direct load through Addressables reaches `Loaded`, and a release returns it to `NotLoaded`;
+- the residency manager activates a plan over it, a consumer acquire and release leaves it resident
+  because the scenario requires it, nothing outside the closed set is resident, and deactivation
+  returns it to `NotLoaded`;
+- an identifier with no addressable content reports a failure rather than `Loaded`.
+
+The loader is allowed to be asynchronous and activation is not: `Activate` requests, settles the
+requests, and then reads the state, so when it returns the required set is resident or the scenario
+did not start.
+
+## 6. What is verified, and what is not
 
 | Claim | Status |
 | --- | --- |
@@ -88,7 +123,8 @@ happen, without a bundle, a headset or a frame of rendering.
 | a missing member, a cycle and a repeated declaration are reported | Automated Test Verified |
 | two scenarios share a structure without interfering | Automated Test Verified |
 | reference counting, no premature unload, no duplicate load, leak reporting | Automated Test Verified |
-| the Addressables loader loads and releases a real bundle | not verified; no addressable anatomy exists |
+| the Addressables loader loads and releases real content in the editor | Automated Test Verified, on the fixture |
+| a bundle built by Addressables contains the fixture and loads from it on a device | not verified; no hardware |
 | residency on a Quest 3 under real memory pressure | not verified; no hardware |
 
 Nothing in this document is Device Verified, and no row of the CI report claims it is.
