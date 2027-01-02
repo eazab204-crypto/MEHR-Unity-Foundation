@@ -211,7 +211,7 @@ namespace MEHR.Core.Anatomy.Library
                 "'" + id + "' is neither a structure record nor an assembly manifest."));
         }
 
-        private static List<string> Sorted(HashSet<string> values)
+        private static List<string> Sorted(IEnumerable<string> values)
         {
             List<string> list = new List<string>(values);
             list.Sort(StringComparer.Ordinal);
