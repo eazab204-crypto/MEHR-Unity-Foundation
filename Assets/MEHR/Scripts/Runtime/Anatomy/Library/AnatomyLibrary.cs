@@ -184,15 +184,24 @@ namespace MEHR.Core.Anatomy.Library
 
             string[] files = Directory.GetFiles(root, "*.json", SearchOption.AllDirectories);
             Array.Sort(files, StringComparer.Ordinal);
+            string prefix = recordsRootPath.Replace('\\', '/').TrimEnd('/') + "/";
             for (int i = 0; i < files.Length; i++)
             {
                 string relative = Relative(files[i]);
-                string[] parts = relative.Split('/');
+                string inside = relative;
+                int start = relative.IndexOf(prefix, StringComparison.Ordinal);
+                if (start >= 0)
+                {
+                    inside = relative.Substring(start + prefix.Length);
+                }
 
-                // A record of a structure lives at Anatomy/<SYS>/<REG>/<id>.json. Files at the root
-                // of Anatomy/ are the registry and the index, and the object-class manifests live in
-                // their own folders, which the manifest loader reads.
-                if (parts.Length != 4)
+                string[] parts = inside.Split('/');
+
+                // A record of a structure lives at <records root>/<SYS>/<REG>/<id>.json. Files at the
+                // root of the tree are the registry and the index, and the object-class manifests
+                // live in their own folders, which the manifest loader reads. The depth is measured
+                // from the records root, so a fixture tree at a different path loads the same way.
+                if (parts.Length != 3)
                 {
                     continue;
                 }

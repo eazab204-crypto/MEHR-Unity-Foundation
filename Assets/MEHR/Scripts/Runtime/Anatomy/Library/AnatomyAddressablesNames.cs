@@ -25,6 +25,10 @@ namespace MEHR.Core.Anatomy.Library
         public const string CapabilityLabelPrefix = "cap:";
         public const string ScenarioLabelPrefix = "scen:";
 
+        /// <summary>Addressables creates this label itself and the settings cannot be saved without
+        /// it. It is the one label in the configuration that this project does not own.</summary>
+        public const string BuiltInDefaultLabel = "default";
+
         /// <summary>The group for one anatomical system and region, for example mehr.anat.gi-abd.</summary>
         public static string AnatomyGroup(string systemCode, string regionCode)
         {
@@ -222,6 +226,11 @@ namespace MEHR.Core.Anatomy.Library
             if (string.IsNullOrEmpty(label))
             {
                 return false;
+            }
+
+            if (label == BuiltInDefaultLabel)
+            {
+                return true;
             }
 
             return label.StartsWith(SystemRegionLabelPrefix, StringComparison.Ordinal)

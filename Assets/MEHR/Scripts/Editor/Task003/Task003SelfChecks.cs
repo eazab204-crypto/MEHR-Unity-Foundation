@@ -62,13 +62,21 @@ namespace MEHR.Foundation.Editor
                 return;
             }
 
-            Task003TestReport.Pass("T003-META-001", "The fixture library loads and validates",
-                "3 records, 2 assemblies, 2 scenarios and zero issues",
-                library.records.Count.ToString(CultureInfo.InvariantCulture) + " record(s), "
-                + library.assemblies.Count.ToString(CultureInfo.InvariantCulture) + " assembly(ies), "
-                + library.scenarios.Count.ToString(CultureInfo.InvariantCulture) + " scenario(s), "
-                + library.issues.Count.ToString(CultureInfo.InvariantCulture) + " issue(s)"
-                + (library.HasErrors ? ": " + AnatomyIssue.Join(library.issues, 3) : string.Empty));
+            string summary = library.records.Count.ToString(CultureInfo.InvariantCulture) + " record(s), "
+                             + library.assemblies.Count.ToString(CultureInfo.InvariantCulture) + " assembly(ies), "
+                             + library.scenarios.Count.ToString(CultureInfo.InvariantCulture) + " scenario(s), "
+                             + library.issues.Count.ToString(CultureInfo.InvariantCulture) + " issue(s)";
+            if (library.HasErrors)
+            {
+                Task003TestReport.Fail("T003-META-001", "The fixture library loads and validates",
+                    "3 records, 2 assemblies, 2 scenarios and zero issues", summary,
+                    AnatomyIssue.Join(library.issues, 4));
+            }
+            else
+            {
+                Task003TestReport.Pass("T003-META-001", "The fixture library loads and validates",
+                    "3 records, 2 assemblies, 2 scenarios and zero issues", summary);
+            }
 
             if (library.HasErrors)
             {
