@@ -8,6 +8,7 @@ using MEHR.Core.Anatomy.Library;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEngine;
 
 namespace MEHR.Foundation.Editor
@@ -73,7 +74,11 @@ namespace MEHR.Foundation.Editor
             bool groupCreated = false;
             if (group == null)
             {
-                group = settings.CreateGroup(groupName, false, false, false, null);
+                // The schemas are not optional. A group created without them packs nothing and the
+                // content build silently leaves it out, which is how this step first failed: the
+                // build reported success with zero bundles and the fixture was never packed.
+                group = settings.CreateGroup(groupName, false, false, false, null,
+                    typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
                 groupCreated = group != null;
             }
 
@@ -81,6 +86,8 @@ namespace MEHR.Foundation.Editor
             {
                 return new StepResult(StepName, Status.Fail, "the group " + groupName + " could not be created.");
             }
+
+            int schemasAdded = EnsureSchemas(group);
 
             AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, group, false, false);
             if (entry == null)
@@ -135,11 +142,18 @@ namespace MEHR.Foundation.Editor
                 problems.Add("the derived group name " + groupName + " is not an approved name.");
             }
 
+            if (group.Schemas.Count == 0)
+            {
+                problems.Add("the group " + groupName + " still has no schemas, so nothing in it would be packed.");
+            }
+
             StringBuilder detail = new StringBuilder();
             detail.Append("fixture ").Append(FixturePrefabPath).Append(created ? " created" : " present")
                 .Append("; address ").Append(FixtureIdentifier)
                 .Append("; group ").Append(groupName).Append(groupCreated ? " created" : " present")
                 .Append("; labels ").Append(string.Join(", ", labels.ToArray()))
+                .Append("; schemas ").Append(group.Schemas.Count.ToString(CultureInfo.InvariantCulture))
+                .Append(" (").Append(schemasAdded.ToString(CultureInfo.InvariantCulture)).Append(" added)")
                 .Append("; it is a cube, it is not anatomy, and it is not in the record tree or the registry");
 
             if (problems.Count > 0)
@@ -148,6 +162,42 @@ namespace MEHR.Foundation.Editor
             }
 
             return new StepResult(StepName, Status.Pass, detail.ToString());
+        }
+
+        /// <summary>A group without a BundledAssetGroupSchema is packed as nothing, and Addressables
+        /// only warns about it. This makes the group self-healing rather than dependent on how it
+        /// happened to be created.</summary>
+        private static int EnsureSchemas(AddressableAssetGroup group)
+        {
+            bool hasBundled = false;
+            bool hasContentUpdate = false;
+            for (int i = 0; i < group.Schemas.Count; i++)
+            {
+                if (group.Schemas[i] is BundledAssetGroupSchema)
+                {
+                    hasBundled = true;
+                }
+
+                if (group.Schemas[i] is ContentUpdateGroupSchema)
+                {
+                    hasContentUpdate = true;
+                }
+            }
+
+            int added = 0;
+            if (!hasBundled)
+            {
+                group.AddSchema(typeof(BundledAssetGroupSchema), false);
+                added++;
+            }
+
+            if (!hasContentUpdate)
+            {
+                group.AddSchema(typeof(ContentUpdateGroupSchema), false);
+                added++;
+            }
+
+            return added;
         }
 
         private static AnatomyRecord LoadFixtureRecord(List<string> problems)
