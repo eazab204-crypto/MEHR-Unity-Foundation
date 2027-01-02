@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "exampleOnly": true,
+  "exampleNote": "Infrastructure fixture. Not anatomy.",
+  "anatomicalId": "MEHR-GI-ABD-CAECUM-00",
+  "revision": "1",
+  "contentHash": null,
+  "names": {
+    "standard": "Caecum",
+    "latin": "Caecum",
+    "aliases": [],
+    "termSource": "TA2",
+    "ta2": null,
+    "fma": null,
+    "fmaStatus": "unmapped",
+    "uberon": null
+  },
+  "classification": {
+    "system": "GI",
+    "region": "ABD",
+    "category": "Organ",
+    "depthLayer": "D0",
+    "parentAnatomicalId": null,
+    "partOf": [],
+    "laterality": "none"
+  },
+  "relations": [],
+  "dimensions": {
+    "lengthMm": { "value": null, "range": null, "source": null, "status": "fixture: no measurement" },
+    "diameterMm": { "value": null, "range": null, "source": null, "status": "fixture: no measurement" },
+    "wallThicknessMm": { "value": null, "range": null, "source": null, "status": "fixture: no measurement" }
+  },
+  "landmarks": [],
+  "criticality": {
+    "anatomical": "medium",
+    "rationale": "Fixture rationale.",
+    "dangerStructures": []
+  },
+  "assets": {
+    "lods": [],
+    "interactionMesh": null,
+    "materials": []
+  },
+  "capability": {
+    "tier": "T-static",
+    "surgicalStates": [],
+    "incisionRegions": [],
+    "dissectionPlanes": [],
+    "attachmentGraph": [],
+    "tissueProperties": { "class": "visceral-saccular", "deformable": false, "cuttable": false }
+  },
+  "sources": [
+    {
+      "tier": "T1",
+      "provider": "fixture",
+      "title": "fixture reference",
+      "edition": "n/a",
+      "page": "n/a",
+      "retrievedOn": "2027-01-02",
+      "licence": "reference-only",
+      "allowsCommercialUse": true,
+      "shareAlike": false
+    }
+  ],
+  "geometryOrigin": "MEHR-original",
+  "validation": {
+    "status": "Unverified",
+    "structural": { "checkedBy": null, "on": null },
+    "anatomical": { "checkedBy": null, "on": null },
+    "clinical": { "checkedBy": null, "on": null },
+    "defects": []
+  },
+  "notes": "Infrastructure fixture, not anatomy."
+}

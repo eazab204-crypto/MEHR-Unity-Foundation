@@ -1,0 +1,6 @@
+{
+  "id": "MEHR-SCN-ABDOMINAL-EXAM",
+  "displayName": "General abdominal examination (fixture scenario)",
+  "required": ["MEHR-GI-ABD-CAECUM-00"],
+  "reference": ["MEHR-GI-ABD-APPENDIX-00"]
+}

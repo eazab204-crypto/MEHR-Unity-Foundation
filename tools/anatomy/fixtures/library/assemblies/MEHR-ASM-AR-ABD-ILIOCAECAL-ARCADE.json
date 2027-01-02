@@ -1,0 +1,7 @@
+{
+  "id": "MEHR-ASM-AR-ABD-ILIOCAECAL-ARCADE",
+  "displayName": "Ileocaecal arterial arcade (fixture assembly)",
+  "structures": ["MEHR-AR-ABD-APPENDICULAR-00"],
+  "requires": [],
+  "optional": []
+}

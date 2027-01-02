@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "exampleOnly": true,
+  "exampleNote": "Infrastructure fixture. Not anatomy.",
+  "anatomicalId": "MEHR-AR-ABD-APPENDICULAR-00",
+  "revision": "1",
+  "contentHash": null,
+  "names": {
+    "standard": "Appendicular artery",
+    "latin": null,
+    "aliases": [],
+    "termSource": "TA2",
+    "ta2": null,
+    "fma": null,
+    "fmaStatus": "unmapped",
+    "uberon": null
+  },
+  "classification": {
+    "system": "AR",
+    "region": "ABD",
+    "category": "Artery",
+    "depthLayer": "D2",
+    "parentAnatomicalId": null,
+    "partOf": [],
+    "laterality": "none"
+  },
+  "relations": [],
+  "dimensions": {
+    "lengthMm": { "value": null, "range": null, "source": null, "status": "fixture: no measurement" },
+    "diameterMm": { "value": null, "range": null, "source": null, "status": "fixture: no measurement" },
+    "wallThicknessMm": { "value": null, "range": null, "source": null, "status": "fixture: no measurement" }
+  },
+  "landmarks": [],
+  "criticality": {
+    "anatomical": "high",
+    "rationale": "Fixture rationale.",
+    "dangerStructures": []
+  },
+  "assets": {
+    "lods": [],
+    "interactionMesh": null,
+    "materials": []
+  },
+  "capability": {
+    "tier": "T-static",
+    "surgicalStates": [],
+    "incisionRegions": [],
+    "dissectionPlanes": [],
+    "attachmentGraph": [],
+    "tissueProperties": { "class": "vascular", "deformable": false, "cuttable": true }
+  },
+  "sources": [
+    {
+      "tier": "T2",
+      "provider": "fixture",
+      "title": "fixture reference",
+      "edition": "n/a",
+      "page": "n/a",
+      "retrievedOn": "2027-01-02",
+      "licence": "reference-only",
+      "allowsCommercialUse": true,
+      "shareAlike": false
+    }
+  ],
+  "geometryOrigin": "MEHR-original",
+  "validation": {
+    "status": "Unverified",
+    "structural": { "checkedBy": null, "on": null },
+    "anatomical": { "checkedBy": null, "on": null },
+    "clinical": { "checkedBy": null, "on": null },
+    "defects": []
+  },
+  "notes": "Infrastructure fixture, not anatomy."
+}

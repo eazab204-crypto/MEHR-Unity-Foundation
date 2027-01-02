@@ -1,0 +1,6 @@
+{
+  "id": "MEHR-SCN-OPEN-APPENDECTOMY",
+  "displayName": "Open appendectomy (fixture scenario)",
+  "required": ["MEHR-ASM-GI-ABD-ILEOCAECAL"],
+  "reference": []
+}

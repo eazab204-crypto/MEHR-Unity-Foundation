@@ -149,6 +149,9 @@ namespace MEHR.Core.Anatomy.Library
         public const int IndexSchemaVersion = 1;
 
         public string projectRoot;
+        public string recordsRootPath = RecordsRoot;
+        public string assembliesRootPath = AssembliesRoot;
+        public string scenariosRootPath = ScenariosRoot;
         public AnatomyRegistryCodes registry = new AnatomyRegistryCodes();
         public List<AnatomyRecord> records = new List<AnatomyRecord>();
         public List<AnatomyAssembly> assemblies = new List<AnatomyAssembly>();
@@ -173,7 +176,7 @@ namespace MEHR.Core.Anatomy.Library
         public void LoadRecords()
         {
             records.Clear();
-            string root = Resolve(RecordsRoot);
+            string root = Resolve(recordsRootPath);
             if (!Directory.Exists(root))
             {
                 return;
@@ -229,7 +232,7 @@ namespace MEHR.Core.Anatomy.Library
             assemblies.Clear();
             scenarios.Clear();
 
-            string assemblyRoot = Resolve(AssembliesRoot);
+            string assemblyRoot = Resolve(assembliesRootPath);
             if (Directory.Exists(assemblyRoot))
             {
                 string[] files = Directory.GetFiles(assemblyRoot, "*.json", SearchOption.TopDirectoryOnly);
@@ -262,7 +265,7 @@ namespace MEHR.Core.Anatomy.Library
                 }
             }
 
-            string scenarioRoot = Resolve(ScenariosRoot);
+            string scenarioRoot = Resolve(scenariosRootPath);
             if (Directory.Exists(scenarioRoot))
             {
                 string[] files = Directory.GetFiles(scenarioRoot, "*.json", SearchOption.TopDirectoryOnly);

@@ -1,0 +1,7 @@
+{
+  "id": "MEHR-ASM-GI-ABD-ILEOCAECAL",
+  "displayName": "Caecum, appendix and ileocaecal junction (fixture assembly)",
+  "structures": ["MEHR-GI-ABD-CAECUM-00", "MEHR-GI-ABD-APPENDIX-00"],
+  "requires": ["MEHR-ASM-AR-ABD-ILIOCAECAL-ARCADE"],
+  "optional": []
+}

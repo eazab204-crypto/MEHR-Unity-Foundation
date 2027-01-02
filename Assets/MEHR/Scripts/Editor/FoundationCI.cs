@@ -51,6 +51,10 @@ namespace MEHR.Foundation.Editor
             report.steps.Add(AxisInterchangeValidation.Validate(OutputDirectory));
             report.steps.Add(SelfChecks.Run(report.validation));
             report.steps.Add(AnatomyLayoutCheck.Run());
+            // Task 003 is additive: the Task 001 steps above are untouched, and these run after
+            // them so a Task 003 failure cannot mask a Task 001 result.
+            report.steps.Add(AnatomyLibraryCheck.Run(report.validation));
+            report.steps.Add(Task003Suites());
             report.steps.Add(SnapshotEffectiveSettings());
             report.steps.Add(ReadBlenderReport());
 
@@ -58,6 +62,8 @@ namespace MEHR.Foundation.Editor
             // preprocess refuses to run against a settings asset that was written to disk but never
             // loaded here, and asks for a rebuild instead.
             report.steps.Add(XrConfiguration.LoadBeforeBuild());
+            report.steps.Add(AddressablesConfiguration.Run());
+            report.steps.Add(AddressablesContentBuild.Run());
 
             // Write the report before the build so a build crash still leaves evidence.
             report.WriteTo(OutputDirectory);
@@ -69,6 +75,28 @@ namespace MEHR.Foundation.Editor
 
             Debug.Log("[MEHR] foundation run finished with status " + report.OverallStatus);
             EditorApplication.Exit(report.OverallStatus == Status.Fail ? 1 : 0);
+        }
+
+        /// <summary>
+        /// The Task 003 assertion suites, plus the machine-readable report they produce. A single
+        /// failing assertion fails the step, which fails the run through the existing exit code.
+        /// </summary>
+        private static StepResult Task003Suites()
+        {
+            Task003TestReport.Reset("unity " + Application.unityVersion + "; platform " + Application.platform
+                                    + "; batch mode; project " + Directory.GetCurrentDirectory());
+            Task003SelfChecks.Run();
+
+            string jsonPath = Task003TestReport.WriteJson(OutputDirectory);
+            string markdownPath = Task003TestReport.WriteMarkdown(OutputDirectory);
+
+            report.validation.Add(new ValidationRow("Task 003 assertions",
+                Task003TestReport.Failures == 0 ? Status.Pass : Status.Fail,
+                Task003TestReport.Summary() + "; see " + jsonPath + " and " + markdownPath));
+
+            return new StepResult("Task 003 assertions",
+                Task003TestReport.Failures == 0 ? Status.Pass : Status.Fail,
+                Task003TestReport.Summary() + "; machine-readable report at " + jsonPath);
         }
 
         private static void CollectPackages()

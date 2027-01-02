@@ -457,6 +457,12 @@ jobs:
           cp -r Assets/MEHR/Scenes ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
           mkdir -p ci-out/configured-project/Assets/MEHR/Art/Shared
           cp -r Assets/MEHR/Art/Shared/Interchange ci-out/configured-project/Assets/MEHR/Art/Shared/ 2>/dev/null || true
+          # Task 003: the Addressables configuration is created on first open and the generated
+          # anatomy assets are written during the run, so both have to come back with the artifact
+          # or a clone would carry a settings asset pointing at files it does not have.
+          cp -r Assets/AddressableAssetsData ci-out/configured-project/Assets/ 2>/dev/null || true
+          cp -r Assets/MEHR/Anatomy ci-out/configured-project/Assets/MEHR/ 2>/dev/null || true
+          cp -r Anatomy ci-out/configured-project/ 2>/dev/null || true
           # URP creates this asset at the project root on first import and GraphicsSettings points at
           # it by GUID. Collecting it is what keeps the committed project free of a reference to a
           # file that only exists inside one run's workspace.
@@ -489,6 +495,35 @@ jobs:
             exit 1
           fi
           echo "every non-built-in GUID in the collected GraphicsSettings resolves inside the configured project"
+
+          # The same rule for the Addressables configuration, which is the Task 003 equivalent of the
+          # URP global settings defect: a settings asset that points at a group or a schema the
+          # repository does not carry is a reference a clone cannot resolve. A GUID counts as
+          # resolved when the collected project carries it or when it belongs to an installed
+          # package, which is the one place a committed project may legitimately point at.
+          addressables="${project}/Assets/AddressableAssetsData"
+          if [ -d "${addressables}" ]; then
+            missing=0
+            for file in $(find "${addressables}" -name '*.asset'); do
+              guids="$(grep -o 'guid: [0-9a-f]\{32\}' "${file}" | awk '{print $2}' | sort -u | grep -v '^0000000000000000' || true)"
+              for guid in ${guids}; do
+                if grep -rql "guid: ${guid}" --include='*.meta' "${project}/Assets" 2>/dev/null; then
+                  continue
+                fi
+                if grep -rql "guid: ${guid}" --include='*.meta' Library/PackageCache 2>/dev/null; then
+                  continue
+                fi
+                echo "::error::$(basename "${file}") references ${guid}, which neither the collected project nor an installed package provides"
+                missing=1
+              done
+            done
+            if [ "${missing}" -ne 0 ]; then
+              exit 1
+            fi
+            echo "every GUID in the collected Addressables configuration resolves in the project or an installed package"
+          else
+            echo "no Addressables configuration was produced in this run"
+          fi
 
       - name: Return the Unity licence seat
         if: always()

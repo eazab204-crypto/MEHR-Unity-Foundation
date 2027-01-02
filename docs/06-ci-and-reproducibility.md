@@ -123,3 +123,29 @@ repository, and two checks keep it that way:
 
 A run now starts from a global settings asset that exists, keeps its GUID, and hands back the same
 file.
+
+## 8. Task 003: the anatomy data gate
+
+Task 003 adds one job to this workflow, `anatomy-validation`, and it adds it without touching the two
+jobs above:
+
+- it carries the same repository-owner guard;
+- it runs no editor and takes no licence seat, so it costs seconds and cannot disturb the licensing
+  budget the Unity job is careful about;
+- it is selected from the existing dispatch inputs (`run_anatomy_validation`, default on), because this
+  workflow is dispatch only and a path filter on a dispatch-only workflow would never fire;
+- it fails on the data-level faults only: a record that does not parse, an identifier that disagrees
+  with its file or folder, an identifier the registry does not hold, a missing mandatory member, an
+  example record in the production tree, an index that no longer matches the records, a manifest
+  member that resolves to nothing, and build output that was committed.
+
+The authoritative metadata rules run in the Unity job, against the same records, in
+`AnatomyRecordValidator`. `docs/task-003/05` says which rule lives where and why the two hosts do not
+make two authorities.
+
+The Unity job also collects two new trees into its artifact, for the same reason the URP global
+settings asset is collected: `Assets/AddressableAssetsData`, which the editor creates on first open,
+and `Assets/MEHR/Anatomy`, which the generator writes during the run. The GUID gate that proves the
+committed project carries every asset its settings reference now runs over the Addressables
+configuration as well, accepting a reference that resolves inside the collected project or inside an
+installed package.

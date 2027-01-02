@@ -20,10 +20,24 @@ another region does not move because of the folder it sits in.
 ```
 Anatomy/                              records, one JSON file per structure
   identifier-registry.json            the official identity table
+  index.json                          generated from the records, committed, never hand-edited
   <SYS>/<REG>/<AnatomicalId>.json     the file of record for one structure
+  assemblies/<id>.json                an assembly manifest: structures, requires, optional
+  scenarios/<id>.json                 a scenario manifest: required and reference structures
 Assets/MEHR/Art/Anatomy/
   <SYS>/<REG>/                        the structure's assets: LOD meshes, textures, materials
+Assets/MEHR/Anatomy/Generated/
+  <SYS>/<REG>/<AnatomicalId>.asset    generated runtime metadata, never edited by hand
+  MEHR_AnatomicalRegistry.asset       the generated registry the runtime reads
+  generated-manifest.json             what the generator wrote, and the signature it wrote from
 ```
+
+Object-class manifests are the one thing that does not live at `<SYS>/<REG>`: an assembly or a
+scenario does not always have a system and a region of its own, so it lives in its own folder. The
+structure records, which are the records Task 002 gives a path rule, keep it.
+
+The fixture records the tests use are not here. They live in `tools/anatomy/fixtures/`, they are
+marked `exampleOnly`, and they never enter this tree or the registry.
 
 `<SYS>` is a system code and `<REG>` a region code from the registry. The Task 001 category folders
 (`Organs`, `Arteries`, `Veins`, `Nerves`, `Lymphatics`, `Muscles`, `Skeleton`, `Fascia`,

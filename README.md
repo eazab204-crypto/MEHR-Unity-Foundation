@@ -10,7 +10,7 @@ nothing: no scene, script, model or setting from any earlier MEHR Unity work is 
 | --- | --- | --- |
 | Task 001 | Greenfield Unity 6 foundation: coordinate system, CI, Android and Quest configuration | Done and accepted; the record is `docs/00-technical-initialization-report.md` |
 | Task 002 | Anatomical production standards and master anatomy library architecture (documents only) | Accepted by the project owner on 29 December 2026, merged into `main` as `4738a8f`; the seven documents are in `docs/task-002/` |
-| Task 003 | First implementation task: Addressables, benchmark scenes, then production anatomy | Not started. No branch, no brief and no issue; its starting scope exists only as the deferrals recorded in Task 002 |
+| Task 003 | Anatomy library infrastructure, Addressables integration and the automated validation pipeline | In progress on branch `task-003-anatomy-infrastructure`, started from `main` at `4312251`. Stage B delivered the pinned Addressables configuration, the metadata schema and validator, deterministic registry generation, dependency and residency foundations, the assertion suites and the anatomy CI job. The documents are in `docs/task-003/` |
 
 ## What is in the repository
 
@@ -21,8 +21,8 @@ nothing: no scene, script, model or setting from any earlier MEHR Unity work is 
 | `Packages` | package manifest and package lock file, as the build resolved them |
 | `ProjectSettings` | the project settings the build applies, and the editor version pinned to 6000.0.85f2 |
 | `Blender` | headless asset pipeline, pinned Blender 4.2.9 LTS |
-| `docs` | the Task 001 documents, and the Task 002 documents under `docs/task-002/` |
-| `Anatomy` | the anatomy records by system and region, and `identifier-registry.json`, the official identity table |
+| `docs` | the Task 001 documents, the Task 002 documents under `docs/task-002/`, and the Task 003 documents under `docs/task-003/` |
+| `Anatomy` | the anatomy records by system and region, `identifier-registry.json` (the official identity table), the generated `index.json`, and the object-class manifests under `assemblies/` and `scenarios/` |
 | `LICENSE` | All rights reserved, Esmail Medhat Azab |
 | `.github/workflows` | the CI that configures, validates and builds the project |
 
@@ -65,6 +65,10 @@ Required repository secrets: `UNITY_EMAIL`, `UNITY_PASSWORD`.
 7. `docs/task-002/01` to `07` - the anatomy production standards, the library architecture, the
    identifier and metadata contract, the Blender to Unity pipeline, clinical validation and
    provenance, the Quest 3 performance strategy, and the Task 002 technical report.
+8. `docs/task-003/01` to `07` - the Addressables implementation, the metadata and registry
+   implementation, dependency resolution and loading, the Blender to Unity validation pipeline
+   (not yet implemented), CI and automated testing, Quest 3 readiness and known limitations, and
+   the Task 003 technical report (written at the end of the task).
 
 ## Licence
 
