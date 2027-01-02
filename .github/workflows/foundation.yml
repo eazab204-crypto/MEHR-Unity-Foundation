@@ -21,6 +21,10 @@ on:
         description: "Configure and validate only, skip the Android APK build"
         type: boolean
         default: false
+      run_anatomy_validation:
+        description: "Run the anatomy data gate job"
+        type: boolean
+        default: true
 
 concurrency:
   group: mehr-foundation
@@ -39,6 +43,37 @@ env:
   BLENDER_PATH: "/opt/blender/blender-4.2.9-linux-x64/blender"
 
 jobs:
+  # The anatomy data gate. It needs no editor and no licence: it reads the record tree, the
+  # identifier registry, the object-class manifests and the committed index, and fails on the
+  # cheap, data-level faults that would otherwise cost a twenty minute editor run to discover.
+  # The authoritative validation is the editor session's; this job is the fast pre-check, and
+  # docs/task-003/05 says which rules live where.
+  #
+  # Dispatch only, deliberately: this workflow has no push or pull_request trigger, so there is
+  # no path filter here and none is claimed. The job runs on every dispatch unless the dispatcher
+  # clears run_anatomy_validation.
+  anatomy-validation:
+    name: Anatomy data gate
+    if: github.repository_owner == 'eazab204-crypto' && github.event.inputs.run_anatomy_validation == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate the anatomy record tree
+        run: |
+          set -euo pipefail
+          python3 tools/anatomy/validate_library.py --root . --out ci-out-anatomy
+          cat ci-out-anatomy/anatomy-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: mehr-anatomy-evidence
+          path: ci-out-anatomy
+          retention-days: 14
+          if-no-files-found: warn
+
   blender-asset:
     name: Blender axis asset (headless)
     if: github.repository_owner == 'eazab204-crypto'
