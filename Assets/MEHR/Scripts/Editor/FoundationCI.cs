@@ -68,6 +68,9 @@ namespace MEHR.Foundation.Editor
             report.steps.Add(AnatomyFixtureContent.Run());
             report.steps.Add(AnatomyRuntimeLoadingCheck.Run());
             report.steps.Add(AddressablesContentBuild.Run());
+            // Stage D: the GLB the anatomy job exported is imported here and checked, or reported as
+            // not tested when the anatomy job did not run. It is never reported as a pass by default.
+            report.steps.Add(AnatomyImportValidation.Run());
 
             // Write the report before the build so a build crash still leaves evidence.
             report.WriteTo(OutputDirectory);

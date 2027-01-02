@@ -66,6 +66,32 @@ jobs:
           python3 tools/anatomy/validate_library.py --root . --out ci-out-anatomy
           cat ci-out-anatomy/anatomy-report.md >> "$GITHUB_STEP_SUMMARY"
 
+      # The same pinned Blender, the same tarball and the same sha256 as the foundation job, so the
+      # project has one Blender version and not two.
+      - name: Install pinned Blender
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /opt/blender
+          sudo chown -R "$(id -u):$(id -g)" /opt/blender
+          curl -fsSL -o /tmp/blender.tar.xz \
+            "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c -
+          tar -xf /tmp/blender.tar.xz -C /opt/blender
+          "${BLENDER_PATH}" --version | head -3
+
+      # S0 to S4 on a labelled fixture structure, plus the negative twin that proves the checks can
+      # tell a broken scene from a good one. The GLB it exports is the handover to the Unity job.
+      - name: Validate and export the fixture structure headlessly
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out-anatomy
+          "${BLENDER_PATH}" --background --factory-startup \
+            --python Blender/scripts/anatomy_pipeline_check.py -- \
+            --manifest tools/anatomy/fixtures/library/GI/ABD/MEHR-GI-ABD-APPENDIX-00.json \
+            --out ci-out-anatomy --report ci-out-anatomy/blender-anatomy-report.json \
+            2>&1 | tee ci-out-anatomy/blender.log
+          cat ci-out-anatomy/blender-anatomy-report.md >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -414,6 +440,16 @@ jobs:
           grep -q "com.unity.xr.openxr" Packages/manifest.json || {
             echo "::error::the OpenXR package did not reach Packages/manifest.json"; exit 1; }
           echo "manifest:"; cat Packages/manifest.json
+
+      # The anatomy job's handover, if that job ran. It is optional on purpose: this job must behave
+      # exactly as it did before Task 003, so a missing artifact leaves the import check to report
+      # NOT TESTED rather than failing the foundation run.
+      - name: Fetch the anatomy fixture handover
+        uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          name: mehr-anatomy-evidence
+          path: ci-in-anatomy
 
       - name: Fetch the Blender axis asset
         uses: actions/download-artifact@v7
