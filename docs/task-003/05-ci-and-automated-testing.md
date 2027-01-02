@@ -35,6 +35,7 @@ re-diagnosed from prose.
 | Prefix | Owner |
 | --- | --- |
 | `T003-DATA-001` to `T003-DATA-011` | the data gate job, `tools/anatomy/validate_library.py` |
+| `A1` to `A12`, `A-NEG-A1` to `A-NEG-A8` | the Blender pipeline job, `Blender/scripts/anatomy_pipeline_check.py` |
 | `T003-META-001` to `T003-META-015` | metadata parsing and validation, `Task003SelfChecks` |
 | `T003-GEN-001` to `T003-GEN-003` | index generation and generation refusal |
 | `T003-DEP-001` to `T003-DEP-006` | dependency closure and manifest faults |
@@ -91,7 +92,18 @@ activation.
 Naming: a record maps to `mehr.anat.gi-abd` with the four expected labels; four unapproved names are
 refused.
 
-## 6. Fixtures
+## 6. The Blender checks, and why the negative ones are there
+
+The anatomy job builds two scenes: the fixture, which must pass A1 to A12, and a deliberately broken
+twin (unapplied scale of 2, no UV map, wrong collection, a name that is not an identifier). For each
+of A1, A2, A3, A4 and A8 the run asserts that the check rejects the broken scene. Those assertions
+carry their own identifiers, `A-NEG-A1` and so on, so a check that cannot tell a good scene from a
+broken one is a reported failure rather than a quiet pass.
+
+A6 reports `SKIP` on the fixture with its reason: the record cites no dimension range and inventing
+one is forbidden. The full pipeline is described in `docs/task-003/04`.
+
+## 7. Fixtures
 
 `tools/anatomy/fixtures/library/` mirrors the production layout with three records, two assemblies and
 two scenarios. Every record sets `exampleOnly: true`, carries no measurement and declares no geometry.
@@ -102,7 +114,7 @@ Cases the fixtures do not cover cleanly (a duplicate, a cycle, a missing member,
 declaration) are built in memory from JSON text, so a deliberately broken input can never be mistaken
 for a broken library.
 
-## 7. Package lock verification
+## 8. Package lock verification
 
 The lock file cannot be produced without an editor. The sequence, and the runs that carry it:
 

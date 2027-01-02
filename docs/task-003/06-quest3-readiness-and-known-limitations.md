@@ -28,6 +28,8 @@ says so.
 | Registry integration | Automated Test Verified | the Task 001 gate runs again over generated assets |
 | Dependency resolution | Automated Test Verified | closure, cycles, missing members, shared structures |
 | Residency and reference counting | Automated Test Verified | against the loader seam, with a fake loader |
+| Blender to GLB validation and export | Automated Test Verified | 12 checks on the fixture plus 5 negative checks that prove the checks reject a broken scene |
+| Unity import and metadata join | Automated Test Verified | the GLB the anatomy job exports is imported, checked and removed again |
 | Android ARM64 build | Build Verified | the APK is built by the existing step; the size is reported from the run |
 | Frame rate, thermals, battery, comfort | not verified | no hardware |
 | Controller, hand tracking, haptics | not verified | no hardware |

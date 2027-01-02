@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: mehr.anat.gi-abd
+  m_EditorClassIdentifier: 
+  m_GroupName: mehr.anat.gi-abd
+  m_GUID: 1c90f75207743b8699cb42ca7dedc883
+  m_SerializeEntries:
+  - m_GUID: 867e5cf86916f6329a35716d5e4e67f3
+    m_Address: MEHR-GI-ABD-APPENDIX-00
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - cap:T-interactive
+    - layer:D1
+    - reg:ABD
+    - sys:GI-ABD
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 9452d981822546e45a1015bdad2a4c32, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: fb2f40ea47b1f554fa363ca9934d2197, type: 2}
+    - {fileID: 11400000, guid: 468ef4279b4dbce4baf337832f9f2766, type: 2}

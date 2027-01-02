@@ -66,7 +66,8 @@ namespace MEHR.Foundation.Editor
                 bundles = result.AssetBundleBuildResults.Count;
             }
 
-            long bytes = BundleBytes();
+            string where;
+            long bytes = BundleBytes(out where);
             bool ok = entries == 0 || bundles > 0 || bytes > 0;
 
             StringBuilder detail = new StringBuilder();
@@ -75,7 +76,9 @@ namespace MEHR.Foundation.Editor
                 .Append("; addressable entries=").Append(entries.ToString(CultureInfo.InvariantCulture))
                 .Append("; bundles=").Append(bundles.ToString(CultureInfo.InvariantCulture))
                 .Append("; bundle bytes on disk=").Append(bytes.ToString("N0", CultureInfo.InvariantCulture))
-                .Append("; output=Assets/StreamingAssets/aa (gitignored, never committed)");
+                .Append(" in ").Append(where)
+                .Append("; the player build copies them into Assets/StreamingAssets/aa and the APK,")
+                .Append(" and neither path is committed");
 
             if (entries == 0)
             {
@@ -86,19 +89,41 @@ namespace MEHR.Foundation.Editor
             return new StepResult(StepName, ok ? Status.Pass : Status.Fail, detail.ToString());
         }
 
-        private static long BundleBytes()
+        /// <summary>
+        /// Where the bundles actually are. The content build writes them under the Addressables build
+        /// path in Library; the player build copies them into Assets/StreamingAssets/aa and from
+        /// there into the APK. Measuring StreamingAssets here would report zero on every run, which
+        /// is the sort of row that looks like evidence and is not.
+        /// </summary>
+        private static long BundleBytes(out string where)
         {
-            string root = Path.Combine("Assets", "StreamingAssets", "aa");
-            if (!Directory.Exists(root))
+            string[] roots =
             {
-                return 0;
-            }
+                Path.Combine("Library", "com.unity.addressables", "aa"),
+                Path.Combine("Assets", "StreamingAssets", "aa")
+            };
 
             long total = 0;
-            string[] files = Directory.GetFiles(root, "*", SearchOption.AllDirectories);
-            for (int i = 0; i < files.Length; i++)
+            where = "none";
+            for (int r = 0; r < roots.Length; r++)
             {
-                total += new FileInfo(files[i]).Length;
+                if (!Directory.Exists(roots[r]))
+                {
+                    continue;
+                }
+
+                long bytes = 0;
+                string[] files = Directory.GetFiles(roots[r], "*", SearchOption.AllDirectories);
+                for (int i = 0; i < files.Length; i++)
+                {
+                    bytes += new FileInfo(files[i]).Length;
+                }
+
+                if (bytes > 0)
+                {
+                    total += bytes;
+                    where = roots[r].Replace('\\', '/');
+                }
             }
 
             return total;

@@ -59,3 +59,8 @@ Thumbs.db
 
 # Anatomy data gate output
 /ci-out-anatomy/
+
+# Addressables writes a content-state file into a per-target folder on every build. It is build
+# output, not configuration, and it changes every run.
+/Assets/AddressableAssetsData/Android/
+/Assets/AddressableAssetsData/Android.meta
